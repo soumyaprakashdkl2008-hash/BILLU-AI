@@ -180,6 +180,8 @@ planetRouter = createViewRouter({
           workspaceShell.closeWorkspace();
           document.body.classList.remove('in-planet-workspace');
           document.getElementById('composer-dock')?.classList.remove('hidden');
+        } else {
+          document.getElementById('chat-shell')?.classList.add('explore-hidden');
         }
         solar.setSceneSuspended(false);
         solar.selectPlanetById(body.id, { fromRoute: true });
@@ -217,6 +219,8 @@ planetListMenu?.addEventListener('keydown', (e) => {
     e.preventDefault();
     items[(idx - 1 + items.length) % items.length].focus();
   } else if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
     planetListMenu.classList.add('hidden');
     planetPickerBtn?.setAttribute('aria-expanded', 'false');
     planetPickerBtn?.focus();
@@ -898,6 +902,22 @@ document.addEventListener('keydown', (e) => {
       planetRouter?.navigateToPlanet(pid);
     }
   } else if (e.key === 'Escape') {
+    const anyDropdownOpen =
+      !profileMenu?.classList.contains('hidden') ||
+      !planetListMenu?.classList.contains('hidden') ||
+      !themeDropdown?.classList.contains('hidden') ||
+      !nightPopover?.classList.contains('hidden') ||
+      navLinks?.classList.contains('mobile-open');
+
+    const anyModalOpen =
+      !document.getElementById('settings-modal')?.classList.contains('hidden') ||
+      !document.getElementById('logs-modal')?.classList.contains('hidden') ||
+      !document.getElementById('preview-modal')?.classList.contains('hidden') ||
+      !document.getElementById('chats-modal')?.classList.contains('hidden') ||
+      !document.getElementById('shortcuts-modal')?.classList.contains('hidden') ||
+      commandCenterApi?.isOpen() ||
+      overviewApi?.isOpen();
+
     closeSettingsModal();
     logsApi.close();
     commandCenterApi?.close();
@@ -910,6 +930,9 @@ document.addEventListener('keydown', (e) => {
     themeDropdown?.classList.add('hidden');
     nightPopover?.classList.add('hidden');
     navLinks?.classList.remove('mobile-open');
+
+    if (anyDropdownOpen || anyModalOpen) return;
+
     if (planetRouter?.getRoute().view === 'planet') {
       planetRouter.navigateToSolar();
     } else {
