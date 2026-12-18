@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import { z } from 'zod';
@@ -480,6 +481,36 @@ router.post('/universe/research', async (req, res) => {
     webSources,
     webStatus,
   });
+});
+
+// ---------- LOCAL & LAN SHARE LINKS ----------
+export function getShareLinks(port = process.env.PORT || 3000) {
+  const ifaces = os.networkInterfaces();
+  const candidates = [];
+  for (const [name, list] of Object.entries(ifaces)) {
+    for (const entry of list || []) {
+      if (entry.family !== 'IPv4' || entry.internal) continue;
+      const isVirtual = /vmware|virtualbox|vbox|warp|tailscale|docker|vethernet/i.test(name);
+      candidates.push({ name, address: entry.address, isVirtual });
+    }
+  }
+  candidates.sort((a, b) => Number(a.isVirtual) - Number(b.isVirtual));
+  const lanUrls = candidates.map((c) => ({
+    label: c.name,
+    url: `http://${c.address}:${port}`,
+    isVirtual: c.isVirtual,
+  }));
+  return {
+    port: Number(port),
+    localUrl: `http://localhost:${port}`,
+    lanUrls,
+    primaryLanUrl: lanUrls.find((l) => !l.isVirtual)?.url || lanUrls[0]?.url || '',
+  };
+}
+
+router.get('/share/info', (req, res) => {
+  const hostPort = Number(String(req.get('host') || '').split(':')[1]) || process.env.PORT || 3000;
+  res.json(getShareLinks(hostPort));
 });
 
 export default router;

@@ -556,8 +556,11 @@ app.use((err, req, res, _next) => {
   res.status(err?.status || 500).json({ error: 'An internal server error occurred.' });
 });
 
-const PORT = process.env.PORT || 3000;
-const server = app.listen(PORT, () => console.log(`BILLU AI 🐱 open at http://localhost:${PORT}`));
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '0.0.0.0';
+const server = app.listen(PORT, HOST, () => {
+  console.log(`BILLU AI 🐱 open at http://localhost:${PORT}`);
+});
 
 async function shutdown() {
   server.close();

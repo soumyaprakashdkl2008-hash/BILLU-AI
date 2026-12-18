@@ -94,6 +94,12 @@ test('Universe SQLite CRUD & /universe endpoints work with confirmation guards a
     const resData = await resSearch.json();
     assert.equal(resData.webStatus, 'disabled');
     assert.ok(Array.isArray(resData.noteSources));
+
+    const shareRes = await fetch(`${base}/share/info`);
+    assert.equal(shareRes.status, 200);
+    const shareData = await shareRes.json();
+    assert.match(shareData.localUrl, /^http:\/\/localhost:\d+$/);
+    assert.ok(Array.isArray(shareData.lanUrls));
   } finally {
     srv.close();
     closeDb();

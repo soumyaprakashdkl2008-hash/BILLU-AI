@@ -116,6 +116,7 @@
         </div>
         <button type="button" class="pill-btn" id="overview-btn" title="Open Universe Overview Dashboard">🌌 Overview</button>
         <button type="button" class="pill-btn" id="command-center-btn" title="Global AI Command Center (Ctrl+K)">⌘ Cmd</button>
+        <button type="button" class="pill-btn" id="share-btn" title="Get Share Links (Localhost &amp; Wi-Fi/LAN)">🔗 Share</button>
         <button type="button" class="pill-btn hide-xs" id="reset-orbit-btn" title="Reset 3D camera angle, zoom, and orbit speed">Reset Orbit</button>
         <button type="button" class="pill-btn" id="clear-chat-btn" title="Clear current conversation">Clear Chat</button>
         <button type="button" class="pill-btn hidden" id="logs-btn" title="Admin operational logs">🪵 Logs</button>
@@ -481,6 +482,22 @@
         <button type="button" class="mini-btn" id="overview-close-btn" aria-label="Close Universe Overview">×</button>
       </div>
       <div class="modal-body" id="overview-body"></div>
+    </div>
+  </div>
+
+  <!-- SHARE LINK MODAL -->
+  <div id="share-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="share-heading">
+    <div class="modal-card small">
+      <div class="modal-head">
+        <div>
+          <h3 id="share-heading">🔗 Share BILLU AI Link</h3>
+          <small style="color:var(--text-subtle);">Open on this computer or share with anyone on the same Wi-Fi / hotspot</small>
+        </div>
+        <button type="button" class="mini-btn" id="share-close-btn" aria-label="Close Share dialog">×</button>
+      </div>
+      <div class="modal-body" id="share-modal-body">
+        <div class="state-box">Detecting share links...</div>
+      </div>
     </div>
   </div>
 

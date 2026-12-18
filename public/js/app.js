@@ -307,6 +307,95 @@ overviewApi = initUniverseOverview({
 document.getElementById('command-center-btn')?.addEventListener('click', () => commandCenterApi.open());
 document.getElementById('overview-btn')?.addEventListener('click', () => overviewApi.open());
 
+const shareModal = document.getElementById('share-modal');
+const shareModalBody = document.getElementById('share-modal-body');
+
+async function openShareModal() {
+  if (!shareModal || !shareModalBody) return;
+  shareModal.classList.remove('hidden');
+  shareModalBody.innerHTML = '<div class="state-box">Loading local &amp; Wi-Fi share links...</div>';
+  const currentHash = window.location.hash || '#/solar';
+  try {
+    const res = await fetch('/share/info', { credentials: 'same-origin' });
+    const data = res.ok ? await res.json() : { localUrl: window.location.origin, lanUrls: [] };
+    shareModalBody.innerHTML = '';
+
+    const addCopyCard = (label, hint, urlText) => {
+      const card = document.createElement('div');
+      card.className = 'mem-item';
+      const head = document.createElement('div');
+      head.className = 'mem-item-head';
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'mini-btn';
+      copyBtn.textContent = 'Copy Link';
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(urlText);
+        showToast(`Copied: ${urlText}`, 'success', 2200);
+      };
+      head.append(strong, copyBtn);
+
+      const urlBox = document.createElement('input');
+      urlBox.className = 'form-input';
+      urlBox.readOnly = true;
+      urlBox.value = urlText;
+      urlBox.style.marginTop = '6px';
+      urlBox.onclick = () => urlBox.select();
+
+      const small = document.createElement('small');
+      small.className = 'pw-muted';
+      small.style.display = 'block';
+      small.style.marginTop = '4px';
+      small.textContent = hint;
+
+      card.append(head, urlBox, small);
+      shareModalBody.appendChild(card);
+    };
+
+    addCopyCard(
+      '💻 This Computer (Localhost)',
+      'Works on this Windows PC with full voice microphone support.',
+      `${data.localUrl}${currentHash}`
+    );
+
+    const lanList = (data.lanUrls || []).filter((l) => !l.isVirtual);
+    if (lanList.length) {
+      lanList.forEach((l) => {
+        addCopyCard(
+          `📶 Same Wi-Fi / LAN (${l.label})`,
+          'Anyone on the same Wi-Fi or mobile hotspot can open this URL directly.',
+          `${l.url}${currentHash}`
+        );
+      });
+    } else if (data.primaryLanUrl) {
+      addCopyCard(
+        '📶 Local Network Link',
+        'Share with devices on the same network.',
+        `${data.primaryLanUrl}${currentHash}`
+      );
+    }
+
+    const note = document.createElement('small');
+    note.className = 'pw-muted';
+    note.style.display = 'block';
+    note.style.marginTop = '6px';
+    note.textContent =
+      'Tip: If another device on your Wi-Fi cannot connect, allow Node.js on TCP port 3000 in Windows Defender Firewall. To share over the public internet outside Wi-Fi, forward port 3000 cleanly (for example via VS Code Ports or cloudflared).';
+    shareModalBody.appendChild(note);
+  } catch (err) {
+    shareModalBody.innerHTML = '';
+    const eBox = document.createElement('div');
+    eBox.className = 'state-box err';
+    eBox.textContent = `Could not inspect share links: ${err.message}`;
+    shareModalBody.appendChild(eBox);
+  }
+}
+
+document.getElementById('share-btn')?.addEventListener('click', openShareModal);
+document.getElementById('share-close-btn')?.addEventListener('click', () => shareModal?.classList.add('hidden'));
+
 // ================= STATUS PILL & ACCOUNT BADGE =================
 function renderHealthPill() {
   const s = getSettings();
@@ -915,6 +1004,7 @@ document.addEventListener('keydown', (e) => {
       !document.getElementById('preview-modal')?.classList.contains('hidden') ||
       !document.getElementById('chats-modal')?.classList.contains('hidden') ||
       !document.getElementById('shortcuts-modal')?.classList.contains('hidden') ||
+      !document.getElementById('share-modal')?.classList.contains('hidden') ||
       commandCenterApi?.isOpen() ||
       overviewApi?.isOpen();
 
@@ -922,6 +1012,7 @@ document.addEventListener('keydown', (e) => {
     logsApi.close();
     commandCenterApi?.close();
     overviewApi?.close();
+    document.getElementById('share-modal')?.classList.add('hidden');
     document.getElementById('preview-modal')?.classList.add('hidden');
     document.getElementById('chats-modal')?.classList.add('hidden');
     document.getElementById('shortcuts-modal')?.classList.add('hidden');
