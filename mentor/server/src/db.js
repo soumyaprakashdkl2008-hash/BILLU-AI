@@ -1,0 +1,33 @@
+import Database from 'better-sqlite3';
+
+const db = new Database(process.env.DB_PATH || 'mentor.db');
+db.pragma('journal_mode = WAL');
+db.exec(`
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS memories(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+  category TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
+  confidence REAL DEFAULT 0.8, source TEXT DEFAULT 'agent',
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, key));
+CREATE TABLE IF NOT EXISTS plans(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, version INTEGER NOT NULL,
+  status TEXT DEFAULT 'active', items_json TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS progress_logs(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, topic TEXT NOT NULL,
+  minutes INTEGER NOT NULL, score REAL, note TEXT, date TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reminders(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL,
+  due_at TEXT NOT NULL, status TEXT DEFAULT 'pending');
+CREATE TABLE IF NOT EXISTS suggestions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL,
+  text TEXT NOT NULL, action_goal TEXT, dismissed INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS agent_runs(
+  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, goal TEXT NOT NULL,
+  trace_json TEXT DEFAULT '[]', status TEXT DEFAULT 'running',
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+`);
+export default db;
