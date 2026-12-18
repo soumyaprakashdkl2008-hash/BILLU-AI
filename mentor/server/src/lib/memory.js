@@ -2,8 +2,8 @@ import db from '../db.js';
 
 export const CATEGORIES = ['goal', 'preference', 'habit', 'weakness', 'fact'];
 
-export function upsertMemory(userId, { category, key, value, source = 'agent', confidence = 0.8 }) {
-  db.prepare(`
+export async function upsertMemory(userId, { category, key, value, source = 'agent', confidence = 0.8 }) {
+  await db.prepare(`
     INSERT INTO memories(user_id, category, key, value, source, confidence)
     VALUES(?,?,?,?,?,?)
     ON CONFLICT(user_id, key) DO UPDATE SET
@@ -12,7 +12,7 @@ export function upsertMemory(userId, { category, key, value, source = 'agent', c
     .run(userId, category, key, String(value), source, confidence);
 }
 
-export const listMemories = (userId, category) =>
+export const listMemories = async (userId, category) =>
   category
-    ? db.prepare('SELECT * FROM memories WHERE user_id=? AND category=? ORDER BY updated_at DESC').all(userId, category)
-    : db.prepare('SELECT * FROM memories WHERE user_id=? ORDER BY updated_at DESC').all(userId);
+    ? await db.prepare('SELECT * FROM memories WHERE user_id=? AND category=? ORDER BY updated_at DESC').all(userId, category)
+    : await db.prepare('SELECT * FROM memories WHERE user_id=? ORDER BY updated_at DESC').all(userId);

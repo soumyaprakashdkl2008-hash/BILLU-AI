@@ -2,7 +2,10 @@
   "name": "mentor-server",
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "node --watch src/index.js", "start": "node src/index.js" },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
   "dependencies": {
     "@langchain/core": "^0.3.62",
     "@langchain/google-genai": "^0.2.14",
@@ -13,6 +16,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "node-cron": "^3.0.3",
+    "pg": "^8.23.1",
     "zod": "^3.23.8"
   }
 }

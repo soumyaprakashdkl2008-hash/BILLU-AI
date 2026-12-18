@@ -28,10 +28,10 @@ function nextRoute(s) {
 
 // ---------- nodes ----------
 async function loadContext(s) {
-  const mem = listMemories(s.userId).slice(0, 30);
+  const mem = (await listMemories(s.userId)).slice(0, 30);
   const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-  const logs = db.prepare('SELECT topic, minutes, score, date FROM progress_logs WHERE user_id=? AND date>=? ORDER BY date DESC LIMIT 40').all(s.userId, since);
-  const ad = adherence(s.userId);
+  const logs = await db.prepare('SELECT topic, minutes, score, date FROM progress_logs WHERE user_id=? AND date>=? ORDER BY date DESC LIMIT 40').all(s.userId, since);
+  const ad = await adherence(s.userId);
   const planSummary = ad
     ? `Active plan v${ad.version}: planned ${ad.planned} min so far, logged ${ad.logged} min (${Math.round((ad.ratio ?? 0) * 100)}%).`
     : 'No active plan yet.';
@@ -173,7 +173,9 @@ Goal: ${s.goal}
 Answer: ${final}
 Return ONLY JSON: {"memories":[{"category":"${CATEGORIES.join('|')}","key":"short_snake_case","value":"text"}]} (max 5, empty list if nothing).`);
     const mems = (ex.memories || []).filter((m) => CATEGORIES.includes(m.category) && m.key && m.value).slice(0, 5);
-    mems.forEach((m) => upsertMemory(s.userId, { ...m, source: `chat: ${s.goal.slice(0, 60)}`, confidence: 0.7 }));
+    for (const memory of mems) {
+      await upsertMemory(s.userId, { ...memory, source: `chat: ${s.goal.slice(0, 60)}`, confidence: 0.7 });
+    }
     if (mems.length) trace.push(T('memory_update', { text: `Remembered ${mems.length} new fact(s)`, items: mems.map((m) => `${m.key}: ${m.value}`) }));
   } catch (e) {
     trace.push(T('memory_update', { text: 'Could not extract memories this time.' }));

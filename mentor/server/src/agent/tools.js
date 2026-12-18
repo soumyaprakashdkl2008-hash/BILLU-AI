@@ -19,20 +19,24 @@ export const tools = {
   memory_read: {
     description: 'Read stored memories about the user. args: {category?: goal|preference|habit|weakness|fact}',
     schema: z.object({ category: z.enum(CATEGORIES).optional() }),
-    run: ({ category }, { userId }) => listMemories(userId, category).map(({ category, key, value }) => ({ category, key, value })),
+    run: async ({ category }, { userId }) => (await listMemories(userId, category)).map(({ category, key, value }) => ({ category, key, value })),
   },
   memory_write: {
     description: 'Save a durable fact about the user. args: {category, key, value}',
     schema: z.object({ category: z.enum(CATEGORIES), key: z.string().min(1).max(60), value: z.string().min(1).max(300) }),
-    run: (a, { userId }) => (upsertMemory(userId, { ...a, source: 'agent' }), `Saved memory "${a.key}"`),
+    run: async (a, { userId }) => {
+      await upsertMemory(userId, { ...a, source: 'agent' });
+      return `Saved memory "${a.key}"`;
+    },
   },
   progress_log: {
     description: 'Log a study session. args: {topic, minutes, score?, note?}',
     schema: z.object({ topic: z.string().min(1), minutes: z.number().int().positive(), score: z.number().optional(), note: z.string().optional() }),
-    run: (a, { userId }) => (
-      db.prepare('INSERT INTO progress_logs(user_id,topic,minutes,score,note,date) VALUES(?,?,?,?,?,?)')
-        .run(userId, a.topic, a.minutes, a.score ?? null, a.note ?? null, today()),
-      `Logged ${a.minutes} min on ${a.topic}`),
+    run: async (a, { userId }) => {
+      await db.prepare('INSERT INTO progress_logs(user_id,topic,minutes,score,note,date) VALUES(?,?,?,?,?,?)')
+        .run(userId, a.topic, a.minutes, a.score ?? null, a.note ?? null, today());
+      return `Logged ${a.minutes} min on ${a.topic}`;
+    },
   },
   calendar_planner: {
     description: 'Calculator: days and study hours available until a deadline. args: {examDate: "YYYY-MM-DD", hoursPerDay?: number}',
@@ -65,16 +69,16 @@ export const tools = {
     late: true,
     description: 'RISKY. Create reminders. args are generated automatically after earlier steps: {reminders:[{text, dueAt (ISO datetime)}]}. Set args to {} in the plan.',
     schema: z.object({ reminders: z.array(z.object({ text: z.string().min(1), dueAt: z.string() })).min(1).max(14) }),
-    run: ({ reminders }, { userId }) => {
+    run: async ({ reminders }, { userId }) => {
       const parsedDates = reminders.map((r) => {
         const ms = Date.parse(r.dueAt);
         if (Number.isNaN(ms)) throw Object.assign(new Error(`Invalid dueAt date "${r.dueAt}"`), { noRetry: true });
         return { text: r.text, iso: new Date(ms).toISOString() };
       });
-      const ins = db.prepare('INSERT INTO reminders(user_id,text,due_at) VALUES(?,?,?)');
-      db.transaction(() => {
-        parsedDates.forEach((r) => ins.run(userId, r.text, r.iso));
-      })();
+      await db.transaction(async (tx) => {
+        const ins = tx.prepare('INSERT INTO reminders(user_id,text,due_at) VALUES(?,?,?)');
+        for (const reminder of parsedDates) await ins.run(userId, reminder.text, reminder.iso);
+      });
       return `Created ${reminders.length} reminder(s)`;
     },
   },
@@ -83,14 +87,14 @@ export const tools = {
     late: true,
     description: 'RISKY. Replace the active study plan with a new version. args are generated automatically after earlier steps: {items:[{date, topic, minutes, task}]}. Set args to {} in the plan.',
     schema: z.object({ items: z.array(planItem).min(1).max(60) }),
-    run: ({ items }, { userId }) => {
-      const nextVersion = db.transaction(() => {
-        const prev = db.prepare('SELECT MAX(version) v FROM plans WHERE user_id=?').get(userId).v || 0;
+    run: async ({ items }, { userId }) => {
+      const nextVersion = await db.transaction(async (tx) => {
+        const prev = (await tx.prepare('SELECT MAX(version) v FROM plans WHERE user_id=?').get(userId)).v || 0;
         const v = prev + 1;
-        db.prepare("UPDATE plans SET status='archived' WHERE user_id=?").run(userId);
-        db.prepare('INSERT INTO plans(user_id,version,items_json) VALUES(?,?,?)').run(userId, v, JSON.stringify(items));
+        await tx.prepare("UPDATE plans SET status='archived' WHERE user_id=?").run(userId);
+        await tx.prepare('INSERT INTO plans(user_id,version,items_json) VALUES(?,?,?)').run(userId, v, JSON.stringify(items));
         return v;
-      })();
+      });
       return `Plan v${nextVersion} saved with ${items.length} sessions`;
     },
   },
@@ -98,8 +102,8 @@ export const tools = {
     risky: true,
     description: 'RISKY. Delete a stored memory. args: {key}',
     schema: z.object({ key: z.string().min(1) }),
-    run: ({ key }, { userId }) => {
-      const r = db.prepare('DELETE FROM memories WHERE user_id=? AND key=?').run(userId, key);
+    run: async ({ key }, { userId }) => {
+      const r = await db.prepare('DELETE FROM memories WHERE user_id=? AND key=?').run(userId, key);
       if (!r.changes) throw Object.assign(new Error(`No memory with key "${key}"`), { noRetry: true });
       return `Deleted memory "${key}"`;
     },
