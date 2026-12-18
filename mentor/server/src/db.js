@@ -1,8 +1,18 @@
-import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
-const db = new Database(process.env.DB_PATH || 'mentor.db');
-db.pragma('journal_mode = WAL');
-db.exec(`
+const dbPath = process.env.DB_PATH || 'mentor.db';
+if (dbPath !== ':memory:') {
+  fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+}
+
+const raw = new DatabaseSync(dbPath);
+raw.exec('PRAGMA journal_mode = WAL;');
+raw.exec('PRAGMA busy_timeout = 5000;');
+raw.exec('PRAGMA foreign_keys = ON;');
+
+raw.exec(`
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -30,4 +40,42 @@ CREATE TABLE IF NOT EXISTS agent_runs(
   trace_json TEXT DEFAULT '[]', status TEXT DEFAULT 'running',
   created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 `);
+
+const db = {
+  prepare(sql) {
+    const stmt = raw.prepare(sql);
+    return {
+      get: (...args) => stmt.get(...args),
+      all: (...args) => stmt.all(...args),
+      run: (...args) => {
+        const res = stmt.run(...args);
+        return {
+          changes: Number(res.changes),
+          lastInsertRowid: Number(res.lastInsertRowid),
+        };
+      },
+    };
+  },
+  exec: (sql) => raw.exec(sql),
+  pragma: (directive) => raw.exec(`PRAGMA ${directive};`),
+  transaction(fn) {
+    return (...args) => {
+      raw.exec('BEGIN');
+      try {
+        const result = fn(...args);
+        raw.exec('COMMIT');
+        return result;
+      } catch (err) {
+        try {
+          raw.exec('ROLLBACK');
+        } catch {
+          // ignore rollback failure if already aborted
+        }
+        throw err;
+      }
+    };
+  },
+  close: () => raw.close(),
+};
+
 export default db;

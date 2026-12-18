@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import db from './db.js';
 import { auth } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
 import memoryRoutes from './routes/memories.js';
@@ -29,4 +30,14 @@ app.use((err, _req, res, _next) => {
 
 startJobs();
 const port = process.env.PORT || 4000;
-app.listen(port, () => console.log(`Mentor API listening on :${port}`));
+const server = app.listen(port, () => console.log(`Mentor API listening on :${port}`));
+
+function shutdown() {
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

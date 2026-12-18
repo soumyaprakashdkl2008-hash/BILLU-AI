@@ -18,8 +18,11 @@ r.patch('/:id', validate(body.partial()), (req, res) => {
   const m = db.prepare('SELECT * FROM memories WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
   if (!m) return res.status(404).json({ error: 'Memory not found' });
   const n = { ...m, ...req.body };
-  db.prepare("UPDATE memories SET category=?, key=?, value=?, source='user (edited)', confidence=1, updated_at=CURRENT_TIMESTAMP WHERE id=?")
-    .run(n.category, n.key, n.value, m.id);
+  if (n.key !== m.key && db.prepare('SELECT 1 FROM memories WHERE user_id=? AND key=? AND id!=?').get(req.user.id, n.key, m.id)) {
+    return res.status(409).json({ error: `A memory with key "${n.key}" already exists` });
+  }
+  db.prepare("UPDATE memories SET category=?, key=?, value=?, source='user (edited)', confidence=1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?")
+    .run(n.category, n.key, n.value, m.id, req.user.id);
   res.json(listMemories(req.user.id));
 });
 

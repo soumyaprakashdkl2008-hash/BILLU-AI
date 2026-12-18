@@ -1,15 +1,182 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mentor, your study coach</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>🐱 BILLU AI · Cosmic Personal AI Website</title>
+  <link rel="stylesheet" href="/src/billu.css" />
+</head>
+<body>
+  <canvas id="solar-canvas"></canvas>
+
+  <!-- LANDING / LOGIN WEBSITE -->
+  <section id="login-view">
+    <div class="landing-grid">
+      <div class="hero-copy">
+        <div class="hero-tag">🐱 BILLU AI · Interactive 3D Solar System</div>
+        <h1>Your Personal Study &amp; Project AI in Living 3D Space.</h1>
+        <p>Move your screen to orbit realistic planets, attach notes or documents with +, talk via microphone, and let BILLU AI learn from your own study materials.</p>
+        <div class="feature-pills">
+          <span class="feature-pill">🌌 Realistic 3D Solar System</span>
+          <span class="feature-pill">🧠 Personal Memory</span>
+          <span class="feature-pill">📚 Local Notes Search</span>
+          <span class="feature-pill">🎤 Mic &amp; Voice Pack</span>
+          <span class="feature-pill">📎 Docs &amp; Images</span>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="brand-row">
+          <span class="cat-badge" aria-label="BILLU AI cat symbol">🐱</span>
+          <h2>Sign in to BILLU AI</h2>
+        </div>
+        <p class="subtitle">Connect an account so BILLU AI remembers your profile, projects, and notes.</p>
+
+        <div class="oauth-grid">
+          <button type="button" class="oauth-btn" onclick="openProviderLogin('google')">
+            <svg viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"/></svg>
+            Google
+          </button>
+          <button type="button" class="oauth-btn" onclick="openProviderLogin('facebook')">
+            <svg viewBox="0 0 24 24"><path fill="#1877F2" d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></svg>
+            Facebook
+          </button>
+          <button type="button" class="oauth-btn" onclick="openProviderLogin('github')">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.5 2 2 6.5 2 12c0 4.4 2.9 8.2 6.8 9.5.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.7.4-1.1.7-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.7.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A10 10 0 0 0 22 12c0-5.5-4.5-10-10-10z"/></svg>
+            GitHub
+          </button>
+          <button type="button" class="oauth-btn" onclick="openProviderLogin('microsoft')">
+            <svg viewBox="0 0 24 24"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></svg>
+            Microsoft
+          </button>
+          <button type="button" class="oauth-btn full" onclick="openProviderLogin('apple')">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.2.8s-1.7-.8-2.8-.7c-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.4 0 0-2.5-1-2.5-3.7zM14.3 6.3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2z"/></svg>
+            Continue with Apple
+          </button>
+        </div>
+
+        <div id="oauth-note" class="oauth-note hidden"></div>
+        <div class="divider">or continue with email</div>
+
+        <form id="login-form" onsubmit="submitLogin(event)">
+          <div class="field">
+            <label for="login-name">Your name</label>
+            <input id="login-name" type="text" placeholder="Soumya" />
+          </div>
+          <div class="field">
+            <label for="login-email">Email address</label>
+            <input id="login-email" type="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field" id="password-wrap">
+            <label for="login-password">Password <span style="opacity:0.7;">(uses Supabase Auth)</span></label>
+            <input id="login-password" type="password" minlength="6" placeholder="••••••••" />
+          </div>
+          <button type="submit" class="primary-btn" id="login-submit-btn">Launch BILLU AI 🐱</button>
+          <p id="login-error" class="error-text hidden"></p>
+        </form>
+
+        <div class="login-footer">
+          <button type="button" class="link-btn" id="auth-mode-toggle" onclick="toggleAuthMode()">New user? Create account</button>
+          <button type="button" class="link-btn" onclick="guestLogin()">Continue as Soumya (Local)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WEBSITE WORKSPACE -->
+  <section id="app-view" class="hidden">
+    <header class="navbar">
+      <div class="brand-row">
+        <span class="cat-badge" aria-label="BILLU AI cat symbol">🐱</span>
+        <strong>BILLU AI</strong>
+      </div>
+
+      <nav class="nav-links">
+        <button type="button" class="nav-btn active" id="nav-chat" onclick="setMode('chat')">Chat</button>
+        <button type="button" class="nav-btn" id="nav-explore" onclick="setMode('explore')">Explore 3D Solar</button>
+        <button type="button" class="nav-btn active" id="nav-memory" onclick="toggleSidePanel('memory')">Memory</button>
+        <button type="button" class="nav-btn" id="nav-notes" onclick="toggleSidePanel('notes')">Knowledge Notes</button>
+      </nav>
+
+      <div class="status-dot" id="health-pill"><span class="dot"></span><span>Connecting...</span></div>
+
+      <div class="nav-right">
+        <button type="button" class="pill-btn" onclick="resetCameraView()">Reset Orbit</button>
+        <button type="button" class="pill-btn" onclick="clearChat()">Clear Chat</button>
+        <span id="account-pill" class="pill-btn" style="cursor:default;"></span>
+        <button type="button" class="pill-btn" onclick="signOut()">Sign out</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div id="planet-card" class="hidden">
+        <h4><span id="planet-title">Planet</span><button type="button" class="link-btn" onclick="closePlanetCard()">Close</button></h4>
+        <p id="planet-desc"></p>
+        <button type="button" class="primary-btn" style="padding:7px 10px;font-size:12px;" onclick="askAboutPlanet()">Ask BILLU AI 🐱 about this</button>
+      </div>
+
+      <aside id="memory-panel" class="side-panel">
+        <h3><span>🐱 What BILLU remembers</span><button type="button" class="panel-close" onclick="toggleSidePanel('memory')" aria-label="Close Memory">×</button></h3>
+        <div id="memory-list"></div>
+      </aside>
+
+      <aside id="notes-panel" class="side-panel hidden">
+        <h3><span>📚 Knowledge Folder</span><button type="button" class="panel-close" onclick="toggleSidePanel('notes')" aria-label="Close Knowledge Notes">×</button></h3>
+        <div id="notes-list" style="font-size:12px;color:#cbd5e1;"></div>
+      </aside>
+
+      <div id="chat-shell">
+        <div id="chat"></div>
+      </div>
+    </main>
+
+    <footer id="composer-dock">
+      <div id="voice-tray" class="hidden">
+        <div class="voice-row">
+          <strong>🐱 Voice Pack:</strong>
+          <select id="voice-pack-select" onchange="onVoicePackChange()">
+            <option value="warm_purr">🐱 Warm Purr (Friendly)</option>
+            <option value="crisp_tutor">🎓 Crisp Tutor (Clear &amp; Steady)</option>
+            <option value="playful_kit">✨ Playful Kit (Bright &amp; Upbeat)</option>
+            <option value="deep_mentor">🌌 Calm Mentor (Deep &amp; Relaxed)</option>
+            <option value="off">🔇 Muted</option>
+          </select>
+          <select id="system-voice-select" title="Browser voice"></select>
+          <button type="button" class="pill-btn" onclick="testVoicePack()">Test Voice</button>
+        </div>
+      </div>
+
+      <div id="file-tray" class="hidden">
+        <div id="dropzone" class="dropzone" onclick="document.getElementById('file-input').click()">
+          Drop files or documents here, or <strong>click to browse</strong> (.txt, .md, .csv, .json, .pdf, code, images)
+        </div>
+        <input id="file-input" type="file" multiple class="hidden"
+          accept=".txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.py,.html,.css,.xml,.log,.pdf,image/*,text/*" />
+        <div id="attached-list" class="attached-list"></div>
+      </div>
+
+      <div class="composer-bar">
+        <button type="button" id="attach-btn" class="icon-btn" title="Add files & documents" onclick="toggleFileTray()">+</button>
+        <textarea id="msg" rows="1" placeholder="Ask BILLU AI 🐱 anything, drop docs with +, click any planet, or use the mic..."></textarea>
+        <button type="button" id="mic-btn" class="icon-btn" title="Allow microphone & voice input" onclick="toggleMic()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+        <button type="button" id="tts-btn" class="icon-btn" title="Voice Pack & Read replies aloud" onclick="toggleVoiceTray()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        </button>
+        <button type="button" id="send-btn" class="send-btn" onclick="send()">Send</button>
+      </div>
+      <div id="mic-status"></div>
+    </footer>
+  </section>
+
+  <script type="module" src="/src/billu.js"></script>
+</body>
 </html>

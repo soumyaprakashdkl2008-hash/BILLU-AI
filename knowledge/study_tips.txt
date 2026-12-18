@@ -1,0 +1,5 @@
+Study Tips & Exam Prep
+
+1. Active recall works better than re-reading notes: test yourself with short questions after each topic.
+2. Study in focused 25-40 minute blocks with a 5-minute break in between.
+3. Keep explanations simple first, write one small working code example, and then add math details.

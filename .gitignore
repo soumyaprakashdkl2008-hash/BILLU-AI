@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.session_secret
+profile.json
+profiles/
+*.db
+*.db-shm
+*.db-wal

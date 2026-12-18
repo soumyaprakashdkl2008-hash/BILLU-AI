@@ -28,7 +28,11 @@ r.delete('/:id', (req, res) => {
 
 r.get('/plans', (req, res) => {
   const rows = db.prepare('SELECT id, version, status, items_json, created_at FROM plans WHERE user_id=? ORDER BY version DESC').all(req.user.id);
-  res.json(rows.map(({ items_json, ...p }) => ({ ...p, items: JSON.parse(items_json) })));
+  res.json(rows.map(({ items_json, ...p }) => {
+    let items = [];
+    try { items = JSON.parse(items_json); } catch { items = []; }
+    return { ...p, items };
+  }));
 });
 
 export default r;

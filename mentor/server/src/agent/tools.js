@@ -66,8 +66,15 @@ export const tools = {
     description: 'RISKY. Create reminders. args are generated automatically after earlier steps: {reminders:[{text, dueAt (ISO datetime)}]}. Set args to {} in the plan.',
     schema: z.object({ reminders: z.array(z.object({ text: z.string().min(1), dueAt: z.string() })).min(1).max(14) }),
     run: ({ reminders }, { userId }) => {
+      const parsedDates = reminders.map((r) => {
+        const ms = Date.parse(r.dueAt);
+        if (Number.isNaN(ms)) throw Object.assign(new Error(`Invalid dueAt date "${r.dueAt}"`), { noRetry: true });
+        return { text: r.text, iso: new Date(ms).toISOString() };
+      });
       const ins = db.prepare('INSERT INTO reminders(user_id,text,due_at) VALUES(?,?,?)');
-      reminders.forEach((r) => ins.run(userId, r.text, new Date(r.dueAt).toISOString()));
+      db.transaction(() => {
+        parsedDates.forEach((r) => ins.run(userId, r.text, r.iso));
+      })();
       return `Created ${reminders.length} reminder(s)`;
     },
   },
@@ -77,10 +84,14 @@ export const tools = {
     description: 'RISKY. Replace the active study plan with a new version. args are generated automatically after earlier steps: {items:[{date, topic, minutes, task}]}. Set args to {} in the plan.',
     schema: z.object({ items: z.array(planItem).min(1).max(60) }),
     run: ({ items }, { userId }) => {
-      const prev = db.prepare('SELECT MAX(version) v FROM plans WHERE user_id=?').get(userId).v || 0;
-      db.prepare("UPDATE plans SET status='archived' WHERE user_id=?").run(userId);
-      db.prepare('INSERT INTO plans(user_id,version,items_json) VALUES(?,?,?)').run(userId, prev + 1, JSON.stringify(items));
-      return `Plan v${prev + 1} saved with ${items.length} sessions`;
+      const nextVersion = db.transaction(() => {
+        const prev = db.prepare('SELECT MAX(version) v FROM plans WHERE user_id=?').get(userId).v || 0;
+        const v = prev + 1;
+        db.prepare("UPDATE plans SET status='archived' WHERE user_id=?").run(userId);
+        db.prepare('INSERT INTO plans(user_id,version,items_json) VALUES(?,?,?)').run(userId, v, JSON.stringify(items));
+        return v;
+      })();
+      return `Plan v${nextVersion} saved with ${items.length} sessions`;
     },
   },
   delete_memory: {

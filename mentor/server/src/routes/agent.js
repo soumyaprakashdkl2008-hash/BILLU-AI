@@ -10,9 +10,15 @@ const r = Router();
 async function stream(res, { userId, goal, runId, resume }) {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
-  const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  let closed = false;
+  res.on('close', () => { closed = true; });
+  const send = (event, data) => {
+    if (!closed && !res.writableEnded) {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    }
+  };
   const row = db.prepare('SELECT trace_json FROM agent_runs WHERE id=?').get(runId);
-  const trace = JSON.parse(row.trace_json);
+  const trace = row ? JSON.parse(row.trace_json) : [];
   let status = 'completed';
   send('run', { runId });
   try {
@@ -28,7 +34,7 @@ async function stream(res, { userId, goal, runId, resume }) {
   }
   db.prepare('UPDATE agent_runs SET trace_json=?, status=? WHERE id=?').run(JSON.stringify(trace), status, runId);
   send('done', { status });
-  res.end();
+  if (!res.writableEnded) res.end();
 }
 
 r.post('/run', validate(z.object({ goal: z.string().min(3).max(1000) })), (req, res) => {

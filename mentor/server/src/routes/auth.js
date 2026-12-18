@@ -5,7 +5,10 @@ import db from '../db.js';
 import { sign, validate } from '../middleware/auth.js';
 
 const r = Router();
-const creds = z.object({ email: z.string().email(), password: z.string().min(6) });
+const creds = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(6),
+});
 
 r.post('/register', validate(creds), (req, res) => {
   const { email, password } = req.body;
