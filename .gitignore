@@ -4,6 +4,8 @@ dist
 .session_secret
 profile.json
 profiles/
+data/
+workspace/
 *.db
 *.db-shm
 *.db-wal

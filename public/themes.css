@@ -1,0 +1,266 @@
+/* Central BILLU AI Theme & Night Mode System
+ * Controlled via <html data-theme="dark|light" data-night="off|low|medium|high">
+ * Every pair maintains >= 4.5:1 WCAG AA text contrast.
+ */
+
+:root,
+[data-theme="dark"] {
+  --bg: #010308;
+  --surface: rgba(15, 23, 42, 0.9);
+  --surface-strong: rgba(8, 13, 28, 0.97);
+  --surface-card: rgba(255, 255, 255, 0.05);
+  --surface-hover: rgba(255, 255, 255, 0.12);
+  --navbar-bg: linear-gradient(to bottom, rgba(2, 4, 12, 0.94), rgba(2, 4, 12, 0.62));
+  --chat-shell-bg: rgba(7, 11, 24, 0.62);
+  --topbar-bg: rgba(2, 6, 23, 0.48);
+  --input-bg: rgba(2, 6, 23, 0.72);
+  --backdrop: rgba(1, 3, 10, 0.76);
+  --hero-backdrop: radial-gradient(circle at 30% 45%, rgba(2, 6, 20, 0.2), rgba(1, 3, 10, 0.78));
+  --hero-text: #f8fafc;
+
+  --text: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-subtle: #94a3b8;
+  --border: rgba(148, 163, 184, 0.25);
+
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.18);
+  --accent-border: rgba(56, 189, 248, 0.48);
+  --accent-gradient: linear-gradient(135deg, #f59e0b, #6366f1);
+  --on-accent: #ffffff;
+
+  --gold: #fbbf24;
+  --gold-soft: #fde68a;
+  --gold-bg: radial-gradient(circle at 35% 30%, rgba(251, 191, 36, 0.36), rgba(245, 158, 11, 0.14));
+  --gold-border: rgba(251, 191, 36, 0.5);
+
+  --success: #34d399;
+  --success-border: rgba(52, 211, 153, 0.55);
+  --on-success: #022c22;
+
+  --danger: #f87171;
+  --danger-bg: rgba(239, 68, 68, 0.22);
+  --danger-border: rgba(248, 113, 113, 0.58);
+  --error-bg: rgba(127, 29, 29, 0.82);
+  --error-text: #fecaca;
+
+  --user-bubble: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.38));
+  --bot-bubble: rgba(15, 23, 42, 0.86);
+  --code-inline-bg: rgba(15, 23, 42, 0.78);
+  --code-bg: rgba(2, 6, 23, 0.9);
+  --code-head-bg: rgba(255, 255, 255, 0.07);
+  --code-text: #e2e8f0;
+
+  --label-bg: rgba(2, 6, 23, 0.78);
+  --label-text: #f8fafc;
+
+  --voice-listen-bg: rgba(239, 68, 68, 0.26);
+  --voice-listen-text: #fecaca;
+  --voice-think-bg: rgba(56, 189, 248, 0.2);
+  --voice-think-text: #bae6fd;
+  --voice-speak-bg: rgba(52, 211, 153, 0.22);
+  --voice-speak-text: #a7f3d0;
+
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-strong: 0 24px 70px rgba(0, 0, 0, 0.76);
+  --glow: 0 0 18px rgba(251, 191, 36, 0.3);
+
+  --scrollbar-track: rgba(15, 23, 42, 0.4);
+  --scrollbar-thumb: rgba(148, 163, 184, 0.35);
+  --selection-bg: rgba(56, 189, 248, 0.35);
+  --selection-text: #ffffff;
+
+  /* Compatibility aliases for existing JS modules */
+  --glass: var(--surface);
+  --glass-strong: var(--surface-strong);
+  --muted: var(--text-muted);
+  --subtle: var(--text-subtle);
+  --ok: var(--success);
+  --brand-gradient: var(--accent-gradient);
+}
+
+[data-theme="light"] {
+  --bg: #e2ecfb;
+  --surface: rgba(248, 250, 252, 0.94);
+  --surface-strong: rgba(255, 255, 255, 0.98);
+  --surface-card: rgba(241, 245, 249, 0.92);
+  --surface-hover: rgba(226, 232, 240, 0.9);
+  --navbar-bg: linear-gradient(to bottom, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.94));
+  --chat-shell-bg: rgba(255, 255, 255, 0.95);
+  --topbar-bg: rgba(241, 245, 249, 0.92);
+  --input-bg: rgba(255, 255, 255, 0.96);
+  --backdrop: rgba(15, 23, 42, 0.48);
+  --hero-backdrop: radial-gradient(circle at 30% 45%, rgba(226, 236, 251, 0.38), rgba(203, 219, 246, 0.82));
+  --hero-text: #0f172a;
+
+  --text: #0f172a;
+  --text-muted: #1e293b;
+  --text-subtle: #475569;
+  --border: rgba(51, 65, 85, 0.22);
+
+  --accent: #0369a1;
+  --accent-soft: rgba(2, 132, 199, 0.14);
+  --accent-border: rgba(2, 132, 199, 0.45);
+  --accent-gradient: linear-gradient(135deg, #f59e0b, #6366f1);
+  --on-accent: #ffffff;
+
+  --gold: #92400e;
+  --gold-soft: #b45309;
+  --gold-bg: radial-gradient(circle at 35% 30%, rgba(251, 191, 36, 0.35), rgba(245, 158, 11, 0.16));
+  --gold-border: rgba(180, 83, 9, 0.42);
+
+  --success: #047857;
+  --success-border: rgba(4, 120, 87, 0.45);
+  --on-success: #ffffff;
+
+  --danger: #b91c1c;
+  --danger-bg: rgba(220, 38, 38, 0.12);
+  --danger-border: rgba(185, 28, 28, 0.45);
+  --error-bg: #fef2f2;
+  --error-text: #991b1b;
+
+  --user-bubble: linear-gradient(135deg, #dbeafe, #e0e7ff);
+  --bot-bubble: #ffffff;
+  --code-inline-bg: #e2e8f0;
+  --code-bg: #0f172a;
+  --code-head-bg: #1e293b;
+  --code-text: #f8fafc;
+
+  --label-bg: rgba(255, 255, 255, 0.92);
+  --label-text: #0f172a;
+
+  --voice-listen-bg: #fee2e2;
+  --voice-listen-text: #991b1b;
+  --voice-think-bg: #e0f2fe;
+  --voice-think-text: #075985;
+  --voice-speak-bg: #d1fae5;
+  --voice-speak-text: #065f46;
+
+  --shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+  --shadow-strong: 0 22px 54px rgba(15, 23, 42, 0.22);
+  --glow: 0 0 14px rgba(245, 158, 11, 0.24);
+
+  --scrollbar-track: rgba(203, 213, 225, 0.55);
+  --scrollbar-thumb: rgba(71, 85, 105, 0.42);
+  --selection-bg: rgba(2, 132, 199, 0.22);
+  --selection-text: #0f172a;
+}
+
+/* ---------- NIGHT MODE MODIFIERS (Warm amber tones & softer blue light) ---------- */
+[data-theme="dark"][data-night="low"] {
+  --bg: #080604;
+  --surface: rgba(22, 18, 14, 0.88);
+  --surface-strong: rgba(18, 14, 10, 0.94);
+  --navbar-bg: linear-gradient(to bottom, rgba(16, 12, 8, 0.95), rgba(16, 12, 8, 0.65));
+  --chat-shell-bg: rgba(18, 14, 10, 0.68);
+  --topbar-bg: rgba(20, 15, 10, 0.55);
+  --input-bg: rgba(20, 15, 10, 0.78);
+  --text: #f3e8d6;
+  --text-muted: #d6c5ad;
+  --text-subtle: #a8967d;
+  --accent: #eab308;
+  --accent-soft: rgba(234, 179, 8, 0.16);
+  --accent-border: rgba(234, 179, 8, 0.42);
+  --bot-bubble: rgba(24, 19, 14, 0.9);
+  --user-bubble: linear-gradient(135deg, rgba(180, 120, 40, 0.34), rgba(120, 75, 110, 0.32));
+}
+
+[data-theme="dark"][data-night="medium"] {
+  --bg: #0e0a06;
+  --surface: rgba(28, 21, 15, 0.9);
+  --surface-strong: rgba(24, 18, 12, 0.96);
+  --navbar-bg: linear-gradient(to bottom, rgba(22, 16, 10, 0.96), rgba(22, 16, 10, 0.68));
+  --chat-shell-bg: rgba(22, 17, 12, 0.76);
+  --topbar-bg: rgba(26, 19, 13, 0.66);
+  --input-bg: rgba(26, 19, 13, 0.85);
+  --text: #ebd7b8;
+  --text-muted: #cbb392;
+  --text-subtle: #9e876a;
+  --border: rgba(186, 152, 110, 0.25);
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.18);
+  --accent-border: rgba(245, 158, 11, 0.45);
+  --bot-bubble: rgba(30, 22, 15, 0.92);
+  --user-bubble: linear-gradient(135deg, rgba(190, 115, 35, 0.32), rgba(125, 70, 95, 0.3));
+  --code-bg: rgba(14, 10, 6, 0.94);
+  --code-text: #ebd7b8;
+}
+
+[data-theme="dark"][data-night="high"] {
+  --bg: #120c06;
+  --surface: rgba(32, 22, 14, 0.92);
+  --surface-strong: rgba(28, 19, 12, 0.97);
+  --navbar-bg: linear-gradient(to bottom, rgba(26, 18, 10, 0.97), rgba(26, 18, 10, 0.72));
+  --chat-shell-bg: rgba(26, 18, 11, 0.82);
+  --topbar-bg: rgba(30, 21, 13, 0.75);
+  --input-bg: rgba(30, 21, 13, 0.88);
+  --text: #e2c499;
+  --text-muted: #c2a276;
+  --text-subtle: #987b55;
+  --border: rgba(190, 145, 92, 0.26);
+  --accent: #d97706;
+  --accent-soft: rgba(217, 119, 6, 0.2);
+  --accent-border: rgba(217, 119, 6, 0.48);
+  --bot-bubble: rgba(34, 24, 15, 0.94);
+  --user-bubble: linear-gradient(135deg, rgba(175, 95, 25, 0.34), rgba(110, 60, 75, 0.3));
+  --code-bg: #120c06;
+  --code-text: #e2c499;
+}
+
+[data-theme="light"][data-night="low"] {
+  --bg: #ebe4d5;
+  --surface: rgba(246, 239, 226, 0.92);
+  --surface-strong: rgba(252, 246, 234, 0.97);
+  --navbar-bg: linear-gradient(to bottom, rgba(252, 246, 234, 0.97), rgba(240, 231, 214, 0.9));
+  --chat-shell-bg: rgba(252, 246, 234, 0.96);
+  --topbar-bg: rgba(240, 231, 214, 0.92);
+  --input-bg: #fdf8ee;
+  --hero-backdrop: radial-gradient(circle at 30% 45%, rgba(235, 228, 213, 0.45), rgba(224, 212, 190, 0.85));
+  --text: #1c160d;
+  --text-muted: #382c1d;
+  --text-subtle: #5c4b35;
+  --bot-bubble: #fdf8ee;
+  --user-bubble: linear-gradient(135deg, #f3e2c4, #ebe0d6);
+  --accent: #b45309;
+}
+
+[data-theme="light"][data-night="medium"] {
+  --bg: #e3d3b8;
+  --surface: rgba(240, 226, 202, 0.94);
+  --surface-strong: rgba(245, 233, 210, 0.98);
+  --navbar-bg: linear-gradient(to bottom, rgba(245, 233, 210, 0.97), rgba(232, 215, 188, 0.92));
+  --chat-shell-bg: rgba(245, 233, 210, 0.96);
+  --topbar-bg: rgba(232, 215, 188, 0.94);
+  --input-bg: #f7ecd7;
+  --hero-backdrop: radial-gradient(circle at 30% 45%, rgba(227, 211, 184, 0.5), rgba(212, 191, 158, 0.88));
+  --text: #22180c;
+  --text-muted: #3f2e19;
+  --text-subtle: #5f482b;
+  --border: rgba(95, 72, 43, 0.25);
+  --bot-bubble: #f7ecd7;
+  --user-bubble: linear-gradient(135deg, #ecd3aa, #e4c9b2);
+  --accent: #9a3412;
+  --accent-soft: rgba(154, 52, 18, 0.14);
+  --accent-border: rgba(154, 52, 18, 0.4);
+}
+
+[data-theme="light"][data-night="high"] {
+  --bg: #d9c29e;
+  --surface: rgba(230, 209, 178, 0.95);
+  --surface-strong: rgba(236, 217, 188, 0.98);
+  --navbar-bg: linear-gradient(to bottom, rgba(236, 217, 188, 0.98), rgba(220, 198, 165, 0.94));
+  --chat-shell-bg: rgba(234, 214, 184, 0.96);
+  --topbar-bg: rgba(220, 198, 165, 0.95);
+  --input-bg: #efe0c6;
+  --hero-backdrop: radial-gradient(circle at 30% 45%, rgba(217, 194, 158, 0.55), rgba(198, 172, 134, 0.9));
+  --text: #1f1409;
+  --text-muted: #3b2611;
+  --text-subtle: #573b1d;
+  --border: rgba(87, 59, 29, 0.28);
+  --bot-bubble: #efe0c6;
+  --user-bubble: linear-gradient(135deg, #e2c295, #d9b698);
+  --accent: #7c2d12;
+  --accent-soft: rgba(124, 45, 18, 0.16);
+  --accent-border: rgba(124, 45, 18, 0.45);
+  --code-inline-bg: #d8c09c;
+}

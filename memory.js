@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dbLoadProfile, dbSaveProfile } from './db/database.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PROFILE_FILE = path.join(__dirname, 'profile.json');
@@ -16,7 +17,6 @@ export const PROFILE_FIELDS = [
   'currentProjects',
 ];
 
-// In-memory cache keyed by resolved file path so repeated reads stay fast.
 const profileCacheMap = new Map();
 let writeQueue = Promise.resolve();
 
@@ -41,7 +41,6 @@ export function normalizeProfile(raw) {
 
   const normalized = { ...base, ...raw };
 
-  // Migrate legacy spaced/singular keys into the structured camelCase fields.
   if (typeof raw['learning style'] === 'string' && !normalized.learningStyle) {
     normalized.learningStyle = raw['learning style'];
   }
@@ -55,7 +54,7 @@ export function normalizeProfile(raw) {
   return normalized;
 }
 
-/** Map a userId to its JSON file path (keeping user1/local-user in profile.json). */
+/** Map a userId to its legacy JSON file path (used for migration and isolated file tests). */
 export function getProfilePath(userId = 'user1', baseDir = __dirname) {
   if (!userId || userId === 'user1' || userId === 'local-user') {
     return baseDir === __dirname ? DEFAULT_PROFILE_FILE : path.join(baseDir, 'profile.json');
@@ -70,38 +69,51 @@ export function clearProfileCache() {
   profileCacheMap.clear();
 }
 
-/** Load a user's profile safely, recovering cleanly if the file is missing or corrupt. */
+function readJsonProfileSafe(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    const rawText = fs.readFileSync(filePath, 'utf-8');
+    if (rawText.trim()) return normalizeProfile(JSON.parse(rawText));
+  } catch (err) {
+    console.warn(`Warning: could not parse ${path.basename(filePath)} (${err.message}); using empty profile.`);
+  }
+  return createEmptyProfile();
+}
+
+/** Load a user's profile from SQLite (or filePath when explicitly passed for tests). */
 export function loadProfile(userId = 'user1', options = {}) {
+  const customFileMode = Boolean(options.filePath || options.baseDir);
   const filePath = options.filePath || getProfilePath(userId, options.baseDir);
+
+  if (!customFileMode) {
+    const fromDb = dbLoadProfile(userId);
+    if (fromDb) return normalizeProfile(fromDb);
+
+    // One-time seamless import from legacy JSON file if present
+    const legacy = readJsonProfileSafe(filePath) || createEmptyProfile();
+    dbSaveProfile(userId, legacy);
+    return legacy;
+  }
+
   if (!options.bypassCache && profileCacheMap.has(filePath)) {
     return profileCacheMap.get(filePath);
   }
-
-  let data = createEmptyProfile();
-  if (fs.existsSync(filePath)) {
-    try {
-      const rawText = fs.readFileSync(filePath, 'utf-8');
-      if (rawText.trim()) {
-        data = normalizeProfile(JSON.parse(rawText));
-      }
-    } catch (err) {
-      // If profile.json has invalid JSON, fall back safely instead of crashing.
-      console.warn(`Warning: could not parse ${path.basename(filePath)} (${err.message}); using empty profile.`);
-      data = createEmptyProfile();
-    }
-  }
-
-  if (!options.bypassCache) {
-    profileCacheMap.set(filePath, data);
-  }
+  const data = readJsonProfileSafe(filePath) || createEmptyProfile();
+  if (!options.bypassCache) profileCacheMap.set(filePath, data);
   return data;
 }
 
-/** Save a user's structured profile atomically using a temporary file and rename. */
+/** Save a user's structured profile to SQLite (and filePath when explicitly passed). */
 export function saveProfile(userId, profile, options = {}) {
-  const filePath = options.filePath || getProfilePath(userId, options.baseDir);
+  const customFileMode = Boolean(options.filePath || options.baseDir);
   const cleanProfile = normalizeProfile(profile);
 
+  if (!customFileMode) {
+    const saved = dbSaveProfile(userId, cleanProfile);
+    return Promise.resolve(saved);
+  }
+
+  const filePath = options.filePath || getProfilePath(userId, options.baseDir);
   if (!options.bypassCache) {
     profileCacheMap.set(filePath, cleanProfile);
   }

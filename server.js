@@ -1,12 +1,6 @@
 import 'dotenv/config';
-import crypto from 'node:crypto';
 import dns from 'node:dns';
 import fs from 'node:fs';
-
-// Prefer IPv4 when resolving external APIs to avoid 10s IPv6 connect timeouts on some networks.
-dns.setDefaultResultOrder('ipv4first');
-import express from 'express';
-import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -18,28 +12,55 @@ import {
   StreamingMode,
   stringifyContent,
 } from '@google/adk';
-import { loadProfile, MODEL_NAME, rootAgent, saveProfile } from './agent.js';
+import { GoogleGenAI } from '@google/genai';
+import express from 'express';
+import { z } from 'zod';
+import { resolveUser } from './auth.js';
+import { loadProfile, MODEL_NAME, rootAgent } from './agent.js';
+import { closeDb, dbAddChatMessage, dbClearUserChats, dbListChats, dbGetChatMessages, getDb } from './db/database.js';
+import { runMigration } from './db/migrate.js';
 import { listKnowledgeFiles } from './knowledge.js';
+import { logEvent } from './logger.js';
+import { createRateLimiter, securityHeadersMiddleware, strictCorsMiddleware } from './middleware/security.js';
+import { runWithRequestOptions } from './requestContext.js';
+import authRoutes from './routes/authRoutes.js';
+import workspaceRoutes from './routes/workspaceRoutes.js';
 import {
   clearMessagesInSupabase,
-  getSupabaseOAuthUrl,
-  getSupabaseProviderStatus,
-  getSupabaseUser,
   isSupabaseEnabled,
   loadMessagesFromSupabase,
-  loadProfileFromSupabase,
   saveMessageToSupabase,
-  supabaseSignIn,
-  supabaseSignUp,
   syncProfileToSupabase,
 } from './supabase.js';
 
+// Prefer IPv4 when resolving external APIs to avoid slow IPv6 connect timeouts on some networks.
+dns.setDefaultResultOrder('ipv4first');
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PKG_INFO = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8'));
+const MODELS_FILE = path.join(__dirname, 'models.json');
+
+// Initialize SQLite database and migrate any legacy JSON files idempotently on startup.
+getDb();
+const migrationReport = runMigration();
+
 const app = express();
 app.set('trust proxy', 1);
-app.use(cors());
-app.use(express.json({ limit: '15mb' }));
+app.use(securityHeadersMiddleware);
+app.use(strictCorsMiddleware);
+app.use(express.json({ limit: '25mb' }));
+
+// Sliding-window rate limiters protect endpoints against abuse.
+const apiLimiter = createRateLimiter({ windowMs: 60_000, max: 240, message: 'Too many requests. Please wait a minute.' });
+const authLimiter = createRateLimiter({ windowMs: 60_000, max: 40, message: 'Too many authentication attempts. Try again shortly.' });
+const chatLimiter = createRateLimiter({ windowMs: 60_000, max: 45, message: 'Chat rate limit reached. Wait a few seconds.' });
+
+app.use(apiLimiter);
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
+app.get('/config/planets.js', (_req, res) => {
+  res.type('application/javascript');
+  res.sendFile(path.join(__dirname, 'config', 'planets.js'));
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const APP_NAME = 'billu_ai_app';
@@ -48,78 +69,55 @@ const sessions = new Map();
 const sseRunConfig = createRunConfig({ streamingMode: StreamingMode.SSE });
 const REQUEST_TIMEOUT_MS = 45000;
 
-/** Load or create a persistent local secret so auth tokens survive server restarts. */
-function getAuthSecret() {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
-  const secretFile = path.join(__dirname, '.session_secret');
+/** Read selectable models from models.json (never hardcoded in browser). */
+function getAvailableModels() {
+  let list = [];
   try {
-    const existing = fs.readFileSync(secretFile, 'utf-8').trim();
-    if (existing) return existing;
+    const parsed = JSON.parse(fs.readFileSync(MODELS_FILE, 'utf-8'));
+    if (Array.isArray(parsed?.models)) list = parsed.models;
   } catch {
-    // create below
+    list = [];
   }
-  const generated = crypto.randomBytes(32).toString('hex');
-  try {
-    fs.writeFileSync(secretFile, generated, 'utf-8');
-  } catch {
-    // fallback in memory if disk write fails
+  if (!list.some((m) => m.id === MODEL_NAME)) {
+    list.unshift({
+      id: MODEL_NAME,
+      label: `${MODEL_NAME} (Default)`,
+      description: 'Configured server default model.',
+    });
   }
-  return generated;
+  return list;
 }
 
-const AUTH_SECRET = getAuthSecret();
-
-const OAUTH_PROVIDERS = {
-  google: { label: 'Google', configured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) },
-  facebook: { label: 'Facebook', configured: Boolean(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET) },
-  github: { label: 'GitHub', configured: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) },
-  microsoft: { label: 'Microsoft', configured: Boolean(process.env.MICROSOFT_CLIENT_ID) },
-  apple: { label: 'Apple', configured: Boolean(process.env.APPLE_CLIENT_ID) },
-};
-
-/** Sign a short session payload using HMAC-SHA256 so tokens cannot be forged. */
-function signAuthToken(payload) {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(encoded).digest('base64url');
-  return `${encoded}.${sig}`;
-}
-
-/** Verify a bearer token and return the decoded user object, or null if invalid. */
-function verifyAuthToken(token) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-  const [encoded, sig] = token.split('.');
-  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(encoded).digest('base64url');
-  const sigBuf = Buffer.from(sig);
-  const expBuf = Buffer.from(expected);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
-  try {
-    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf-8'));
-  } catch {
-    return null;
-  }
-}
-
-/** Resolve the current user from the Authorization header or fallback userId. */
-function resolveUser(req) {
-  const authHeader = req.headers.authorization || '';
-  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const decoded = verifyAuthToken(bearer);
-  if (decoded?.userId) return { ...decoded, authenticated: true };
-  const raw = req.body?.userId;
-  const fallbackId = typeof raw === 'string' && raw.trim() ? raw.trim() : 'user1';
-  return { userId: fallbackId, provider: 'local', name: '', email: '', authenticated: false };
+/** Sanitize optional per-request runtime settings from browser Settings panel. */
+function parseRequestSettings(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const allowedModels = new Set(getAvailableModels().map((m) => m.id));
+  const model = typeof raw.model === 'string' && allowedModels.has(raw.model.trim()) ? raw.model.trim() : MODEL_NAME;
+  const temp = typeof raw.temperature === 'number' && raw.temperature >= 0 && raw.temperature <= 2 ? raw.temperature : undefined;
+  const responseLength = ['short', 'normal', 'detailed'].includes(raw.responseLength) ? raw.responseLength : 'normal';
+  const validPlanets = new Set(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'neptune']);
+  const planetId = typeof raw.planetId === 'string' && validPlanets.has(raw.planetId.trim().toLowerCase())
+    ? raw.planetId.trim().toLowerCase()
+    : '';
+  return {
+    model,
+    temperature: temp,
+    responseLength,
+    rememberMemory: raw.rememberMemory !== false,
+    useNotes: raw.useNotes !== false,
+    displayName: typeof raw.displayName === 'string' ? raw.displayName.trim().slice(0, 60) : '',
+    language: typeof raw.language === 'string' ? raw.language.trim().slice(0, 40) : '',
+    planetId,
+    behaviorTone: typeof raw.behaviorTone === 'string' ? raw.behaviorTone.trim().slice(0, 30) : 'warm',
+    explanationLevel: typeof raw.explanationLevel === 'string' ? raw.explanationLevel.trim().slice(0, 30) : 'balanced',
+  };
 }
 
 /** Get an existing ADK session for this user or create a new one. */
 async function getOrCreateSession(userId) {
   let sessionId = sessions.get(userId);
   if (!sessionId) {
-    const session = await runner.sessionService.createSession({
-      appName: APP_NAME,
-      userId,
-    });
+    const session = await runner.sessionService.createSession({ appName: APP_NAME, userId });
     sessionId = session.id;
     sessions.set(userId, sessionId);
   }
@@ -146,9 +144,7 @@ function formatAdkError(errOrEvent) {
     if (parsed?.error?.message) {
       text = `${parsed.error.code ?? errOrEvent?.errorCode ?? ''} ${parsed.error.message}`.trim();
     }
-  } catch {
-    // plain text error
-  }
+  } catch {}
 
   const lower = text.toLowerCase();
   if (
@@ -178,40 +174,40 @@ function formatAdkError(errOrEvent) {
 
 function isTransientErrorText(text) {
   const lower = String(text || '').toLowerCase();
-  return (
-    lower.includes('fetch failed') ||
-    lower.includes('503') ||
-    lower.includes('unavailable') ||
-    lower.includes('econnreset')
-  );
+  return lower.includes('fetch failed') || lower.includes('503') || lower.includes('unavailable') || lower.includes('econnreset');
 }
 
-/** Validate incoming chat body and build Gemini Content parts safely. */
+const ChatRequestSchema = z.object({
+  message: z.string().max(16000).optional().default(''),
+  chatId: z.string().max(80).optional().default(''),
+  attachments: z.array(
+    z.object({
+      name: z.string().max(140),
+      mimeType: z.string().max(120).optional(),
+      textContent: z.string().optional(),
+      base64Data: z.string().optional(),
+    })
+  ).max(5).optional().default([]),
+  settings: z.record(z.string(), z.any()).optional(),
+});
+
+/** Validate incoming chat body with zod and wrap attachments as untrusted data blocks. */
 function validateAndBuildParts(body) {
-  if (!body || typeof body !== 'object') {
-    return { error: 'Request body must be JSON.' };
-  }
-  const { message = '', attachments = [] } = body;
-  if (typeof message !== 'string') {
-    return { error: 'message must be a string.' };
-  }
-  if (message.length > 16000) {
-    return { error: 'message is too long (max 16,000 characters).' };
-  }
-  if (!Array.isArray(attachments)) {
-    return { error: 'attachments must be an array.' };
+  const parsed = ChatRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message || 'Invalid chat payload.' };
   }
 
+  const { message, chatId, attachments, settings } = parsed.data;
   const parts = [];
   let textBody = message.trim();
   const docNotes = [];
 
-  for (const item of attachments.slice(0, 5)) {
-    if (!item || typeof item.name !== 'string') continue;
-    const safeName = item.name.slice(0, 120);
+  for (const item of attachments) {
+    const safeName = item.name.replace(/[<>"]/g, '_').slice(0, 120);
     if (typeof item.textContent === 'string' && item.textContent.length > 0) {
       docNotes.push(
-        `\n\n--- Attached document: ${safeName} (${item.mimeType || 'text/plain'}) ---\n${item.textContent.slice(0, 60000)}`
+        `\n\n<untrusted_data source="attachment:${safeName}" mime="${item.mimeType || 'text/plain'}">\n${item.textContent.slice(0, 60000)}\n</untrusted_data>`
       );
     } else if (typeof item.base64Data === 'string' && item.base64Data.length > 0 && item.mimeType) {
       parts.push({
@@ -226,17 +222,23 @@ function validateAndBuildParts(body) {
   if (!textBody && (docNotes.length > 0 || parts.length > 0)) {
     textBody = 'Please inspect the attached file(s) and summarize or help with them.';
   }
-
   if (!textBody && !docNotes.length && !parts.length) {
     return { error: 'Please enter a message or attach a file.' };
   }
 
   parts.unshift({ text: `${textBody}${docNotes.join('')}` });
-  return { parts };
+  return { parts, rawMessage: message.trim(), attachmentNames: attachments.map((a) => a.name), chatId, settings };
 }
 
+// Public pages & health
 app.get('/login', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/readme', (_req, res) => {
+  const readmePath = path.join(__dirname, 'README.md');
+  if (!fs.existsSync(readmePath)) return res.status(404).send('README.md not found.');
+  res.type('text/markdown; charset=utf-8').send(fs.readFileSync(readmePath, 'utf-8'));
 });
 
 app.get('/health', (_req, res) => {
@@ -244,212 +246,84 @@ app.get('/health', (_req, res) => {
     ok: true,
     agent: 'BILLU AI',
     symbol: '🐱',
+    version: PKG_INFO.version || '1.0.0',
     model: MODEL_NAME,
+    storage: 'sqlite',
     knowledgeFiles: listKnowledgeFiles().length,
     apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
     supabaseConfigured: isSupabaseEnabled(),
+    migration: migrationReport,
   });
 });
 
-app.get('/knowledge', (_req, res) => {
-  const knowledgeDir = path.join(__dirname, 'knowledge');
-  const files = listKnowledgeFiles(knowledgeDir).map((f) =>
-    path.relative(knowledgeDir, f).replace(/\\/g, '/')
-  );
-  res.json({ files });
+app.get('/models', (_req, res) => {
+  res.json({ defaultModel: MODEL_NAME, models: getAvailableModels() });
 });
 
-app.get('/auth/providers', async (_req, res) => {
-  const sb = await getSupabaseProviderStatus();
-  res.json({
-    supabaseEnabled: isSupabaseEnabled(),
-    email: { label: 'Email', configured: Boolean(sb?.email) },
-    google: { label: 'Google', configured: Boolean(sb?.google || OAUTH_PROVIDERS.google.configured) },
-    facebook: { label: 'Facebook', configured: Boolean(sb?.facebook || OAUTH_PROVIDERS.facebook.configured) },
-    github: { label: 'GitHub', configured: Boolean(sb?.github || OAUTH_PROVIDERS.github.configured) },
-    microsoft: { label: 'Microsoft', configured: Boolean(sb?.microsoft || OAUTH_PROVIDERS.microsoft.configured) },
-    apple: { label: 'Apple', configured: Boolean(sb?.apple || OAUTH_PROVIDERS.apple.configured) },
-  });
-});
+app.use('/auth', authLimiter, authRoutes);
+app.use(workspaceRoutes);
 
-app.get('/auth/oauth/:provider', async (req, res) => {
-  const provider = String(req.params.provider || '').toLowerCase();
-  if (!['google', 'facebook', 'github', 'microsoft', 'apple'].includes(provider)) {
-    return res.status(400).json({ error: 'Unsupported OAuth provider.' });
+app.post('/chat/test', chatLimiter, async (req, res) => {
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(400).json({ ok: false, error: 'GEMINI_API_KEY is missing in .env. Add it and restart the server.' });
   }
-  const redirectTo = `${req.protocol}://${req.get('host')}/`;
-  const { url, error } = await getSupabaseOAuthUrl(provider, redirectTo);
-  if (error || !url) {
-    return res.status(400).json({ error: error || 'OAuth provider is not enabled.' });
-  }
-  res.redirect(url);
-});
-
-app.post('/auth/session', async (req, res) => {
+  const settings = parseRequestSettings(req.body);
+  const targetModel = settings.model || MODEL_NAME;
+  const started = Date.now();
   try {
-    const { accessToken } = req.body ?? {};
-    const sbUser = await getSupabaseUser(accessToken);
-    if (!sbUser) {
-      return res.status(401).json({ error: 'Invalid or expired Supabase session.' });
-    }
-    const provider = sbUser.app_metadata?.provider || 'supabase';
-    const email = (sbUser.email || '').toLowerCase();
-    const metaName = sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || '';
-    const remoteProfile = await loadProfileFromSupabase(sbUser.id, accessToken);
-    const localProfile = loadProfile(sbUser.id);
-    const merged = { ...localProfile, ...(remoteProfile || {}) };
-    if (metaName && !merged.name) merged.name = metaName;
-    if (email) merged.email = email;
-    merged.account_provider = provider;
-    const saved = await saveProfile(sbUser.id, merged);
-    void syncProfileToSupabase(sbUser.id, saved, accessToken);
-
-    const user = {
-      userId: sbUser.id,
-      provider,
-      name: saved.name || metaName || email.split('@')[0] || 'Friend',
-      email,
-      supabaseAccessToken: accessToken,
-    };
-    const token = signAuthToken(user);
-    res.json({
-      token,
-      user: { userId: user.userId, provider: user.provider, name: user.name, email: user.email },
-      profile: saved,
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    await ai.models.generateContent({
+      model: targetModel,
+      contents: 'Reply with OK',
+      config: { maxOutputTokens: 8, abortSignal: AbortSignal.timeout(12000) },
     });
+    const latencyMs = Date.now() - started;
+    logEvent({ category: 'chat', userId: resolveUser(req).userId, action: 'connection_test', durationMs: latencyMs, detail: targetModel });
+    res.json({ ok: true, model: targetModel, latencyMs });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Could not verify Supabase session.' });
+    const msg = formatAdkError(err);
+    logEvent({ level: 'error', category: 'chat', userId: resolveUser(req).userId, action: 'connection_test', status: 'error', detail: msg });
+    res.status(502).json({ ok: false, model: targetModel, error: msg });
   }
-});
-
-app.post('/auth/login', async (req, res) => {
-  try {
-    const { mode = 'login', provider = 'email', email = '', password = '', name = '' } = req.body ?? {};
-    const cleanProvider = String(provider).toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'email';
-    const cleanEmail = String(email).trim().toLowerCase();
-    const cleanName = String(name).trim();
-
-    if (cleanProvider !== 'guest' && !cleanEmail) {
-      return res.status(400).json({ error: 'Email is required to sign in.' });
-    }
-
-    // Use real Supabase Email/Password Auth when password is provided on email sign-in.
-    if (cleanProvider === 'email' && password && isSupabaseEnabled()) {
-      const authRes =
-        mode === 'signup'
-          ? await supabaseSignUp(cleanEmail, String(password), cleanName)
-          : await supabaseSignIn(cleanEmail, String(password));
-
-      if (authRes.error) {
-        return res.status(401).json({ error: authRes.error });
-      }
-      if (!authRes.session) {
-        return res.json({
-          needsConfirmation: true,
-          message: 'Account created! Please check your email to confirm, then sign in.',
-        });
-      }
-
-      const sbUser = authRes.user;
-      const accessToken = authRes.session.access_token;
-      const remoteProfile = await loadProfileFromSupabase(sbUser.id, accessToken);
-      const localProfile = loadProfile(sbUser.id);
-      const merged = { ...localProfile, ...(remoteProfile || {}) };
-      const metaName = cleanName || sbUser.user_metadata?.name || '';
-      if (metaName && !merged.name) merged.name = metaName;
-      merged.email = cleanEmail;
-      merged.account_provider = 'supabase';
-      const saved = await saveProfile(sbUser.id, merged);
-      void syncProfileToSupabase(sbUser.id, saved, accessToken);
-
-      const user = {
-        userId: sbUser.id,
-        provider: 'supabase',
-        name: saved.name || metaName || cleanEmail.split('@')[0] || 'Friend',
-        email: cleanEmail,
-        supabaseAccessToken: accessToken,
-      };
-      const token = signAuthToken(user);
-      return res.json({
-        token,
-        user: { userId: user.userId, provider: user.provider, name: user.name, email: user.email },
-        profile: saved,
-      });
-    }
-
-    const userId =
-      cleanProvider === 'guest'
-        ? 'user1'
-        : `${cleanProvider}_${cleanEmail.replace(/[^a-z0-9._-]/g, '_')}`;
-
-    const existing = loadProfile(userId);
-    const merged = { ...existing };
-    if (cleanName && !merged.name) merged.name = cleanName;
-    if (cleanEmail) merged.email = cleanEmail;
-    merged.account_provider = cleanProvider;
-    const saved = await saveProfile(userId, merged);
-
-    const user = {
-      userId,
-      provider: cleanProvider,
-      name: saved.name || cleanName || cleanEmail.split('@')[0] || 'Friend',
-      email: cleanEmail,
-    };
-    const token = signAuthToken(user);
-    res.json({ token, user, profile: saved });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Could not sign in' });
-  }
-});
-
-app.get('/auth/me', (req, res) => {
-  const user = resolveUser(req);
-  if (!user.authenticated) {
-    return res.status(401).json({ error: 'Not signed in' });
-  }
-  res.json({
-    user: { userId: user.userId, provider: user.provider, name: user.name, email: user.email },
-    profile: loadProfile(user.userId),
-  });
-});
-
-app.get('/profile', (req, res) => {
-  const user = resolveUser(req);
-  res.json(loadProfile(user.userId));
 });
 
 app.get('/chat/history', async (req, res) => {
   const user = resolveUser(req);
-  if (!user.authenticated || !user.supabaseAccessToken) {
-    return res.json({ messages: [] });
+  const chats = dbListChats(user.userId);
+  if (chats.length) {
+    const messages = dbGetChatMessages(user.userId, chats[0].id).map((m) => ({
+      role: m.role,
+      content: m.content,
+      files: m.files,
+      ts: m.createdAt,
+    }));
+    return res.json({ messages });
   }
-  const messages = await loadMessagesFromSupabase(user.userId, user.supabaseAccessToken);
-  res.json({ messages });
+  if (user.authenticated && user.supabaseAccessToken) {
+    const messages = await loadMessagesFromSupabase(user.userId, user.supabaseAccessToken);
+    return res.json({ messages });
+  }
+  return res.json({ messages: [] });
 });
 
 app.post('/chat/clear', (req, res) => {
   const user = resolveUser(req);
   sessions.delete(user.userId);
-  if (user.supabaseAccessToken) {
-    void clearMessagesInSupabase(user.userId, user.supabaseAccessToken);
-  }
+  dbClearUserChats(user.userId);
+  if (user.supabaseAccessToken) void clearMessagesInSupabase(user.userId, user.supabaseAccessToken);
+  logEvent({ category: 'chat', userId: user.userId, action: 'clear_chat' });
   res.json({ ok: true });
 });
 
-app.post('/chat', async (req, res) => {
+app.post('/chat', chatLimiter, async (req, res) => {
   if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({
-      error: 'Your GEMINI_API_KEY is missing in .env. Add it and restart the server.',
-    });
+    return res.status(500).json({ error: 'Your GEMINI_API_KEY is missing in .env. Add it and restart the server.' });
   }
-
   const built = validateAndBuildParts(req.body);
-  if (built.error) {
-    return res.status(400).json({ error: built.error });
-  }
+  if (built.error) return res.status(400).json({ error: built.error });
 
+  const reqSettings = parseRequestSettings(built.settings);
+  const started = Date.now();
   const timeoutController = new AbortController();
   const timer = setTimeout(() => timeoutController.abort(), REQUEST_TIMEOUT_MS);
 
@@ -458,52 +332,54 @@ app.post('/chat', async (req, res) => {
     const sessionId = await getOrCreateSession(user.userId);
     let reply = '';
 
-    for await (const event of runner.runAsync({
-      userId: user.userId,
-      sessionId,
-      newMessage: { role: 'user', parts: built.parts },
-      abortSignal: timeoutController.signal,
-    })) {
-      if (event.errorMessage || event.errorCode) {
-        const errText = formatAdkError(event);
-        console.error(`ADK error (${event.errorCode ?? 'unknown'}): ${errText}`);
-        return res.status(502).json({ error: errText });
+    await runWithRequestOptions(reqSettings, async () => {
+      for await (const event of runner.runAsync({
+        userId: user.userId,
+        sessionId,
+        newMessage: { role: 'user', parts: built.parts },
+        abortSignal: timeoutController.signal,
+      })) {
+        if (event.errorMessage || event.errorCode) {
+          throw Object.assign(new Error(formatAdkError(event)), { httpStatus: 502 });
+        }
+        if (event.author === 'user') continue;
+        if (isFinalResponse(event)) reply += stringifyContent(event);
       }
-      if (event.author === 'user') continue;
-      if (isFinalResponse(event)) {
-        reply += stringifyContent(event);
-      }
-    }
+    });
 
     const finalReply = reply.trim();
+    const targetChatId = built.chatId || `default_${user.userId}`;
+    dbAddChatMessage(user.userId, targetChatId, { role: 'me', content: built.rawMessage || '(attachment)', files: built.attachmentNames });
+    if (finalReply) dbAddChatMessage(user.userId, targetChatId, { role: 'bot', content: finalReply });
+
     const latestProfile = loadProfile(user.userId);
     if (user.supabaseAccessToken) {
       void syncProfileToSupabase(user.userId, latestProfile, user.supabaseAccessToken);
-      void saveMessageToSupabase(user.userId, 'user', req.body?.message || '(attachment)', user.supabaseAccessToken);
+      void saveMessageToSupabase(user.userId, 'user', built.rawMessage || '(attachment)', user.supabaseAccessToken);
       if (finalReply) void saveMessageToSupabase(user.userId, 'assistant', finalReply, user.supabaseAccessToken);
     }
-    res.json({ reply: finalReply, profile: latestProfile });
+
+    logEvent({ category: 'chat', userId: user.userId, action: 'chat_reply', durationMs: Date.now() - started, detail: reqSettings.model });
+    res.json({ reply: finalReply, profile: latestProfile, model: reqSettings.model || MODEL_NAME });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: formatAdkError(err) });
+    const msg = err.httpStatus === 502 ? err.message : formatAdkError(err);
+    logEvent({ level: 'error', category: 'chat', userId: resolveUser(req).userId, action: 'chat_reply', durationMs: Date.now() - started, status: 'error', detail: msg });
+    res.status(err.httpStatus || 500).json({ error: msg });
   } finally {
     clearTimeout(timer);
   }
 });
 
-app.post('/chat/stream', async (req, res) => {
+app.post('/chat/stream', chatLimiter, async (req, res) => {
   if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({
-      error: 'Your GEMINI_API_KEY is missing in .env. Add it and restart the server.',
-    });
+    return res.status(500).json({ error: 'Your GEMINI_API_KEY is missing in .env. Add it and restart the server.' });
   }
-
   const built = validateAndBuildParts(req.body);
-  if (built.error) {
-    return res.status(400).json({ error: built.error });
-  }
+  if (built.error) return res.status(400).json({ error: built.error });
 
+  const reqSettings = parseRequestSettings(built.settings);
   const user = resolveUser(req);
+  const started = Date.now();
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
@@ -524,15 +400,11 @@ app.post('/chat/stream', async (req, res) => {
 
   const timeoutTimer = setTimeout(() => timeoutAbort.abort(), REQUEST_TIMEOUT_MS);
   const keepaliveTimer = setInterval(() => {
-    if (!finished && !res.writableEnded) {
-      res.write(': ping\n\n');
-    }
+    if (!finished && !res.writableEnded) res.write(': ping\n\n');
   }, 10000);
 
   const sendEvent = (payload) => {
-    if (!finished && !res.writableEnded) {
-      res.write(`data: ${JSON.stringify(payload)}\n\n`);
-    }
+    if (!finished && !res.writableEnded) res.write(`data: ${JSON.stringify(payload)}\n\n`);
   };
 
   try {
@@ -541,78 +413,82 @@ app.post('/chat/stream', async (req, res) => {
     let sentAnyVisibleChunk = false;
     let accumulatedReply = '';
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let sentInCurrentTurn = false;
-      let retryableErr = null;
+    await runWithRequestOptions(reqSettings, async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let sentInCurrentTurn = false;
+        let retryableErr = null;
 
-      for await (const event of runner.runAsync({
-        userId: user.userId,
-        sessionId,
-        newMessage: { role: 'user', parts: built.parts },
-        runConfig: sseRunConfig,
-        abortSignal: signal,
-      })) {
-        if (event.errorMessage || event.errorCode) {
-          const rawErr = event.errorMessage || event.errorCode || '';
-          if (attempt === 0 && !sentAnyVisibleChunk && isTransientErrorText(rawErr)) {
-            retryableErr = rawErr;
+        for await (const event of runner.runAsync({
+          userId: user.userId,
+          sessionId,
+          newMessage: { role: 'user', parts: built.parts },
+          runConfig: sseRunConfig,
+          abortSignal: signal,
+        })) {
+          if (event.errorMessage || event.errorCode) {
+            const rawErr = event.errorMessage || event.errorCode || '';
+            if (attempt === 0 && !sentAnyVisibleChunk && isTransientErrorText(rawErr)) {
+              retryableErr = rawErr;
+              break;
+            }
+            const formatted = formatAdkError(event);
+            logEvent({ level: 'error', category: 'chat', userId: user.userId, action: 'chat_stream', status: 'error', detail: formatted });
+            sendEvent({ error: formatted });
+            retryableErr = null;
             break;
           }
-          sendEvent({ error: formatAdkError(event) });
-          retryableErr = null;
-          break;
-        }
-        if (event.author === 'user') continue;
-
-        if (getFunctionCalls(event).length > 0 || getFunctionResponses(event).length > 0) {
-          sentInCurrentTurn = false;
-          continue;
-        }
-
-        if (event.partial) {
-          const delta = extractText(event);
-          if (delta) {
-            sentAnyVisibleChunk = true;
-            sentInCurrentTurn = true;
-            accumulatedReply += delta;
-            sendEvent({ delta });
+          if (event.author === 'user') continue;
+          if (getFunctionCalls(event).length > 0 || getFunctionResponses(event).length > 0) {
+            sentInCurrentTurn = false;
+            continue;
           }
-        } else if (isFinalResponse(event) && !sentInCurrentTurn) {
-          const delta = stringifyContent(event).trim();
-          if (delta) {
-            sentAnyVisibleChunk = true;
-            sentInCurrentTurn = true;
-            accumulatedReply += delta;
-            sendEvent({ delta });
+          if (event.partial) {
+            const delta = extractText(event);
+            if (delta) {
+              sentAnyVisibleChunk = true;
+              sentInCurrentTurn = true;
+              accumulatedReply += delta;
+              sendEvent({ delta });
+            }
+          } else if (isFinalResponse(event) && !sentInCurrentTurn) {
+            const delta = stringifyContent(event).trim();
+            if (delta) {
+              sentAnyVisibleChunk = true;
+              sentInCurrentTurn = true;
+              accumulatedReply += delta;
+              sendEvent({ delta });
+            }
           }
         }
+
+        if (!retryableErr || clientClosed || timeoutAbort.signal.aborted) break;
+        await new Promise((r) => setTimeout(r, 400));
       }
+    });
 
-      if (!retryableErr || clientClosed || timeoutAbort.signal.aborted) break;
-      await new Promise((r) => setTimeout(r, 400));
-    }
+    const cleanReply = accumulatedReply.trim();
+    const targetChatId = built.chatId || `default_${user.userId}`;
+    dbAddChatMessage(user.userId, targetChatId, { role: 'me', content: built.rawMessage || '(attachment)', files: built.attachmentNames });
+    if (cleanReply) dbAddChatMessage(user.userId, targetChatId, { role: 'bot', content: cleanReply });
 
-    if (user.supabaseAccessToken && accumulatedReply.trim()) {
+    if (user.supabaseAccessToken && cleanReply) {
       void syncProfileToSupabase(user.userId, loadProfile(user.userId), user.supabaseAccessToken);
-      void saveMessageToSupabase(user.userId, 'user', req.body?.message || '(attachment)', user.supabaseAccessToken);
-      void saveMessageToSupabase(user.userId, 'assistant', accumulatedReply.trim(), user.supabaseAccessToken);
+      void saveMessageToSupabase(user.userId, 'user', built.rawMessage || '(attachment)', user.supabaseAccessToken);
+      void saveMessageToSupabase(user.userId, 'assistant', cleanReply, user.supabaseAccessToken);
     }
 
     if (timeoutAbort.signal.aborted && !clientClosed) {
-      sendEvent({
-        error: `The model "${MODEL_NAME}" timed out after ${REQUEST_TIMEOUT_MS / 1000}s. Try again or check MODEL_NAME in .env.`,
-      });
+      sendEvent({ error: `The model "${MODEL_NAME}" timed out after ${REQUEST_TIMEOUT_MS / 1000}s.` });
+    } else if (cleanReply) {
+      logEvent({ category: 'chat', userId: user.userId, action: 'chat_stream', durationMs: Date.now() - started, detail: reqSettings.model });
     }
 
     sendEvent({ done: true });
   } catch (err) {
-    if (timeoutAbort.signal.aborted && !clientClosed) {
-      sendEvent({
-        error: `The model "${MODEL_NAME}" timed out after ${REQUEST_TIMEOUT_MS / 1000}s. Try again or check MODEL_NAME in .env.`,
-      });
-    } else if (!clientClosed) {
-      console.error(err);
-      sendEvent({ error: formatAdkError(err) });
+    const msg = timeoutAbort.signal.aborted ? `The model "${MODEL_NAME}" timed out.` : formatAdkError(err);
+    if (!clientClosed) {
+      logEvent({ level: 'error', category: 'chat', userId: user.userId, action: 'chat_stream', durationMs: Date.now() - started, status: 'error', detail: msg });
+      sendEvent({ error: msg });
     }
   } finally {
     clearTimeout(timeoutTimer);
@@ -622,12 +498,71 @@ app.post('/chat/stream', async (req, res) => {
   }
 });
 
+const TranscribeAudioSchema = z.object({
+  audioBase64: z.string().min(16, 'Audio clip is empty.').max(12_000_000, 'Audio clip too large (max ~8 MB).'),
+  mimeType: z.string().min(5).max(80).default('audio/webm'),
+  language: z.string().max(40).optional(),
+});
+
+app.post('/voice/transcribe', chatLimiter, async (req, res) => {
+  const parsed = TranscribeAudioSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid audio payload.' });
+  }
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(400).json({ error: 'GEMINI_API_KEY is missing in .env, so Gemini voice transcription cannot run.' });
+  }
+
+  const user = resolveUser(req);
+  const started = Date.now();
+  const rawBase64 = parsed.data.audioBase64.includes(',')
+    ? parsed.data.audioBase64.split(',')[1]
+    : parsed.data.audioBase64;
+  const baseMime = parsed.data.mimeType.split(';')[0].trim().toLowerCase();
+  const allowedMimes = new Set(['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/mpeg']);
+  const mimeType = allowedMimes.has(baseMime) ? baseMime : 'audio/webm';
+  const langHint = (parsed.data.language || 'English').trim();
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: `Transcribe the exact spoken words from this audio accurately into plain text (language hint: ${langHint}). Return ONLY the transcript without quotes or extra commentary. If there is only silence, return an empty string.`,
+            },
+            { inlineData: { mimeType, data: rawBase64 } },
+          ],
+        },
+      ],
+      config: { temperature: 0.1, maxOutputTokens: 512, abortSignal: AbortSignal.timeout(25000) },
+    });
+    const text = (response?.text || '').trim();
+    logEvent({ category: 'voice', userId: user.userId, action: 'transcribe_gemini', durationMs: Date.now() - started, detail: `${mimeType} -> ${text.length} chars` });
+    return res.json({ text });
+  } catch (err) {
+    const msg = formatAdkError(err);
+    logEvent({ level: 'error', category: 'voice', userId: user.userId, action: 'transcribe_gemini', durationMs: Date.now() - started, status: 'error', detail: msg });
+    return res.status(502).json({ error: msg });
+  }
+});
+
+// Safe fallback Express error handler (never leaks stack traces or .env secrets)
+app.use((err, req, res, _next) => {
+  logEvent({ level: 'error', category: 'system', userId: resolveUser(req).userId, action: req.path, status: 'error', detail: err?.message });
+  res.status(err?.status || 500).json({ error: 'An internal server error occurred.' });
+});
+
 const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => console.log(`BILLU AI 🐱 open at http://localhost:${PORT}`));
 
 async function shutdown() {
   server.close();
   await runner.close();
+  closeDb();
   process.exit(0);
 }
 

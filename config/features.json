@@ -1,0 +1,14 @@
+{
+  "memory": true,
+  "knowledgeNotes": true,
+  "solar3d": true,
+  "voice": true,
+  "attachments": true,
+  "logging": true,
+  "backupRestore": true,
+  "multiChat": true,
+  "ragSearch": false,
+  "planningApproval": false,
+  "feedback": false,
+  "automation": false
+}

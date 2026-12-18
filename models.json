@@ -1,0 +1,24 @@
+{
+  "models": [
+    {
+      "id": "gemini-3.5-flash-lite",
+      "label": "Gemini 3.5 Flash-Lite (Fast Default)",
+      "description": "Low-latency, everyday study and tool-routing model."
+    },
+    {
+      "id": "gemini-2.5-flash",
+      "label": "Gemini 2.5 Flash (Balanced)",
+      "description": "Strong reasoning and multimodal document inspection."
+    },
+    {
+      "id": "gemini-2.5-flash-lite",
+      "label": "Gemini 2.5 Flash-Lite (Ultra Fast)",
+      "description": "Lightweight model for quick Q&A and conversions."
+    },
+    {
+      "id": "gemini-2.5-pro",
+      "label": "Gemini 2.5 Pro (Deep Reasoning)",
+      "description": "Best for complex coding, math proofs, and multi-step analysis."
+    }
+  ]
+}
