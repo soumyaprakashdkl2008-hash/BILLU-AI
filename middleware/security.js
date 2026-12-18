@@ -31,7 +31,10 @@ export function strictCorsMiddleware(req, res, next) {
     'http://127.0.0.1:3000',
   ]);
 
-  if (!ownOrigins.has(origin)) {
+  const isLocalDevOrigin =
+    process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+  if (!ownOrigins.has(origin) && !isLocalDevOrigin) {
     return res.status(403).json({ error: `CORS blocked request from untrusted origin: ${origin}` });
   }
 

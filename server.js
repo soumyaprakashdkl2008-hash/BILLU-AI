@@ -58,10 +58,15 @@ const chatLimiter = createRateLimiter({ windowMs: 60_000, max: 45, message: 'Cha
 app.use(apiLimiter);
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
 app.get('/config/planets.js', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.type('application/javascript');
   res.sendFile(path.join(__dirname, 'config', 'planets.js'));
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, filePath) => {
+    if (/\.(html|js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
 
 const APP_NAME = 'billu_ai_app';
 const runner = new InMemoryRunner({ agent: rootAgent, appName: APP_NAME });

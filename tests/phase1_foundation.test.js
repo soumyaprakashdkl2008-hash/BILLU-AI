@@ -98,9 +98,12 @@ test('Phase 1 server: SQLite auth, httpOnly cookies, per-user isolation, CORS/he
     const hJson = await hRes.json();
     assert.equal(hJson.storage, 'sqlite');
 
-    // Strict CORS blocks untrusted cross-origin requests
+    // Strict CORS blocks untrusted external origins while allowing local dev loopback ports
     const badCors = await fetch(`${P1_URL}/health`, { headers: { Origin: 'https://evil-site.example' } });
     assert.equal(badCors.status, 403);
+    const localCors = await fetch(`${P1_URL}/health`, { headers: { Origin: 'http://localhost:5174' } });
+    assert.equal(localCors.status, 200);
+    assert.equal(localCors.headers.get('access-control-allow-origin'), 'http://localhost:5174');
 
     // 1st registered user -> admin + httpOnly SameSite=Lax cookie
     const signup1 = await fetch(`${P1_URL}/auth/signup`, {
