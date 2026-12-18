@@ -670,7 +670,7 @@ export function initSolarSystem({ onAskAboutPlanet, onPlanetSelect, onPlanetClea
     if (body.hasWorkspace) {
       settleTimer = setTimeout(() => {
         if (activeBody?.id === body.id) onTransitionDone?.(body);
-      }, isReduced ? 60 : 520);
+      }, isReduced ? 50 : 280);
     }
   }
 

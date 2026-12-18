@@ -163,7 +163,8 @@ export function mountPlanetChat({
 
   const chipsBar = document.createElement('div');
   chipsBar.className = 'pw-prompts';
-  (suggestedPrompts || planet.suggestedPrompts || []).forEach((txt) => {
+  const promptsToRender = (Array.isArray(suggestedPrompts) && suggestedPrompts.length ? suggestedPrompts : planet.suggestedPrompts) || [];
+  promptsToRender.forEach((txt) => {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'prompt-chip';
@@ -242,7 +243,9 @@ export function mountPlanetChat({
       empty.className = 'state-box';
       empty.textContent = showSharedHistory
         ? 'No shared BILLU AI conversation history saved yet.'
-        : `No messages in ${planet.name} yet. Click a suggestion above or ask a question!`;
+        : promptsToRender.length
+          ? `No messages in ${planet.name} yet. Click a suggestion above or ask a question!`
+          : `No messages in ${planet.name} yet. Ask BILLU AI anything below!`;
       logEl.appendChild(empty);
       return;
     }

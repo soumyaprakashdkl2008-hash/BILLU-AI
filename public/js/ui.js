@@ -102,11 +102,14 @@ export function confirmDialog({ title = 'Confirm Action', message, confirmLabel 
 
 function renderInlineMarkdown(escapedLine) {
   let s = escapedLine;
+  // Clean simple LaTeX delimiters so math like $12 \times 25$ reads cleanly
+  s = s.replace(/\$\$([^$]+)\$\$/g, '<code>$1</code>');
+  s = s.replace(/\$([^$\n]{1,60})\$/g, (_m, expr) => `<code>${expr.replace(/\\times/g, '×').replace(/\\div/g, '÷')}</code>`);
   // Inline code
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // Bold and italic
+  // Bold and italic (avoid matching math like "12 * 25 = 300")
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  s = s.replace(/(^|[^\w*])\*([^\s*][^*]*?[^\s*]|[^\s*])\*(?=[^\w*]|$)/g, '$1<em>$2</em>');
   // Links with http/https validation
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label, url) => {
     return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${label}</a>`;

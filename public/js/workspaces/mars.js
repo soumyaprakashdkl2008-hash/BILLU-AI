@@ -86,6 +86,11 @@ export async function mountMarsWorkspace(planet, container) {
       pStrip.appendChild(emp);
     } else {
       projects.forEach((p) => {
+        const pillWrap = document.createElement('div');
+        pillWrap.style.display = 'inline-flex';
+        pillWrap.style.alignItems = 'center';
+        pillWrap.style.gap = '4px';
+
         const pill = document.createElement('button');
         pill.type = 'button';
         pill.className = `prompt-chip${p.id === activeProjectId ? ' active' : ''}`;
@@ -94,7 +99,35 @@ export async function mountMarsWorkspace(planet, container) {
           activeProjectId = p.id;
           renderBoard();
         };
-        pStrip.appendChild(pill);
+
+        const delProj = document.createElement('button');
+        delProj.type = 'button';
+        delProj.className = 'mini-btn danger';
+        delProj.textContent = '×';
+        delProj.title = `Delete project ${p.title}`;
+        delProj.setAttribute('aria-label', `Delete project ${p.title}`);
+        delProj.onclick = async () => {
+          const ok = await confirmDialog({
+            title: 'Delete Mars Project',
+            message: `Delete project "${p.title}" and its tasks?`,
+            confirmLabel: 'Delete Project',
+            danger: true,
+          });
+          if (!ok) return;
+          const delTasks = tasks.filter((t) => t.data?.projectId === p.id);
+          await Promise.all([
+            fetch(`/universe/items/${encodeURIComponent(p.id)}?confirm=true`, { method: 'DELETE', headers: authHeaders() }),
+            ...delTasks.map((t) =>
+              fetch(`/universe/items/${encodeURIComponent(t.id)}?confirm=true`, { method: 'DELETE', headers: authHeaders() })
+            ),
+          ]);
+          if (activeProjectId === p.id) activeProjectId = '';
+          showToast(`Deleted project "${p.title}".`, 'info', 1800);
+          refreshMars();
+        };
+
+        pillWrap.append(pill, delProj);
+        pStrip.appendChild(pillWrap);
       });
     }
 
