@@ -1,0 +1,42 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "dist-vercel",
+  "headers": [
+    {
+      "source": "/(.*)\\.(html|js|css)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/health", "destination": "https://billu-ai-uik4.onrender.com/health" },
+    { "source": "/models", "destination": "https://billu-ai-uik4.onrender.com/models" },
+    { "source": "/readme", "destination": "https://billu-ai-uik4.onrender.com/readme" },
+    { "source": "/auth/:path*", "destination": "https://billu-ai-uik4.onrender.com/auth/:path*" },
+    { "source": "/chat", "destination": "https://billu-ai-uik4.onrender.com/chat" },
+    { "source": "/chat/:path*", "destination": "https://billu-ai-uik4.onrender.com/chat/:path*" },
+    { "source": "/voice/:path*", "destination": "https://billu-ai-uik4.onrender.com/voice/:path*" },
+    { "source": "/features", "destination": "https://billu-ai-uik4.onrender.com/features" },
+    { "source": "/settings", "destination": "https://billu-ai-uik4.onrender.com/settings" },
+    { "source": "/profile", "destination": "https://billu-ai-uik4.onrender.com/profile" },
+    { "source": "/profile/:path*", "destination": "https://billu-ai-uik4.onrender.com/profile/:path*" },
+    { "source": "/knowledge", "destination": "https://billu-ai-uik4.onrender.com/knowledge" },
+    { "source": "/knowledge/:path*", "destination": "https://billu-ai-uik4.onrender.com/knowledge/:path*" },
+    { "source": "/chats", "destination": "https://billu-ai-uik4.onrender.com/chats" },
+    { "source": "/chats/:path*", "destination": "https://billu-ai-uik4.onrender.com/chats/:path*" },
+    { "source": "/backup/:path*", "destination": "https://billu-ai-uik4.onrender.com/backup/:path*" },
+    { "source": "/admin/:path*", "destination": "https://billu-ai-uik4.onrender.com/admin/:path*" },
+    { "source": "/universe/:path*", "destination": "https://billu-ai-uik4.onrender.com/universe/:path*" },
+    { "source": "/share/:path*", "destination": "https://billu-ai-uik4.onrender.com/share/:path*" },
+    { "source": "/login", "destination": "/index.html" }
+  ]
+}
