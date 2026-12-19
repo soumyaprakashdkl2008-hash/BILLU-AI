@@ -1,71 +1,121 @@
-/* BILLU AI — Premium Cosmic Interactive Design System
- * Unifies all buttons, toggles, switches, segmented controls, sliders, popovers, and navbar hierarchy.
- * Derives every color from themes.css variables so Dark, Light, and Night Mode all meet WCAG AA contrast.
+/* BILLU AI — Premium Cosmic Command Interface Design System (v2)
+ * Bold Space Grotesk + Inter typography, high-contrast command controls, vivid cyan/blue/violet switches,
+ * unmistakable active states, and cohesive desktop + mobile ergonomics.
+ * Adapts cleanly across Dark, Light, and Night Mode while preserving WCAG AA contrast.
  */
 
 :root,
 [data-theme="dark"] {
-  --ctrl-radius: 10px;
-  --ctrl-radius-sm: 8px;
+  /* Typography tokens */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Cosmic Command palette */
+  --cosmic-bg: #080b16;
+  --cosmic-surface: #111827;
+  --cosmic-surface-raised: #162033;
+  --cosmic-text: #f8fafc;
+  --cosmic-text-2: #cbd5e1;
+  --cosmic-cyan: #22d3ee;
+  --cosmic-blue: #3b82f6;
+  --cosmic-violet: #a78bfa;
+  --cosmic-orange: #f59e0b;
+  --cosmic-gold: #fbbf24;
+  --cosmic-red: #ef4444;
+
+  /* Geometry & timing tokens */
+  --ctrl-radius: 11px;
+  --ctrl-radius-sm: 9px;
   --ctrl-radius-pill: 999px;
-  --ctrl-height: 34px;
-  --ctrl-height-sm: 29px;
-  --ctrl-height-icon: 34px;
-  --ctrl-height-composer: 40px;
+  --ctrl-height: 38px;
+  --ctrl-height-sm: 32px;
+  --ctrl-height-icon: 38px;
+  --ctrl-height-composer: 44px;
 
   --ctrl-duration: 185ms;
   --ctrl-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --ctrl-glass-bg: rgba(15, 23, 42, 0.56);
-  --ctrl-glass-hover: rgba(30, 41, 59, 0.78);
-  --ctrl-glass-active: rgba(56, 189, 248, 0.16);
-  --ctrl-track-bg: rgba(2, 6, 23, 0.55);
-  --ctrl-inner-rim: inset 0 1px 0 rgba(255, 255, 255, 0.11);
-  --ctrl-inner-press: inset 0 2px 5px rgba(0, 0, 0, 0.38);
+  /* High-contrast glass surfaces & borders */
+  --ctrl-glass-bg: rgba(17, 24, 39, 0.84);
+  --ctrl-glass-hover: rgba(30, 41, 59, 0.96);
+  --ctrl-glass-active: linear-gradient(135deg, rgba(34, 211, 238, 0.24), rgba(59, 130, 246, 0.22) 55%, rgba(167, 139, 250, 0.2));
+  --ctrl-track-bg: rgba(8, 11, 22, 0.86);
+  --ctrl-inner-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --ctrl-inner-press: inset 0 2px 6px rgba(0, 0, 0, 0.5);
 
-  --ctrl-border: rgba(148, 163, 184, 0.24);
-  --ctrl-border-hover: rgba(56, 189, 248, 0.54);
-  --ctrl-border-active: rgba(56, 189, 248, 0.72);
+  --ctrl-border: rgba(203, 213, 225, 0.28);
+  --ctrl-border-hover: rgba(34, 211, 238, 0.72);
+  --ctrl-border-active: #22d3ee;
 
-  --ctrl-primary-bg: linear-gradient(135deg, #f59e0b 0%, #ea580c 26%, #6366f1 100%);
-  --ctrl-primary-shadow: 0 4px 16px rgba(99, 102, 241, 0.28), 0 1px 0 rgba(255, 255, 255, 0.24) inset;
-  --ctrl-primary-shadow-hover: 0 6px 22px rgba(245, 158, 11, 0.32), 0 4px 18px rgba(99, 102, 241, 0.36), 0 1px 0 rgba(255, 255, 255, 0.34) inset;
+  --ctrl-primary-bg: linear-gradient(135deg, #f59e0b 0%, #ea580c 42%, #7c3aed 100%);
+  --ctrl-primary-border: rgba(251, 191, 36, 0.58);
+  --ctrl-primary-shadow: 0 6px 20px rgba(245, 158, 11, 0.28), 0 4px 18px rgba(124, 58, 237, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --ctrl-primary-shadow-hover: 0 8px 26px rgba(251, 191, 36, 0.42), 0 6px 22px rgba(124, 58, 237, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 
-  --ctrl-glow-cyan: 0 0 0 1px rgba(56, 189, 248, 0.32), 0 4px 14px rgba(56, 189, 248, 0.16);
-  --ctrl-glow-danger: 0 0 0 1px rgba(248, 113, 113, 0.34), 0 4px 14px rgba(239, 68, 68, 0.18);
-  --ctrl-glow-success: 0 0 0 1px rgba(52, 211, 153, 0.38), 0 4px 14px rgba(52, 211, 153, 0.2);
+  --ctrl-glow-cyan: 0 0 0 1px rgba(34, 211, 238, 0.42), 0 4px 18px rgba(34, 211, 238, 0.22);
+  --ctrl-glow-danger: 0 0 0 1px rgba(239, 68, 68, 0.5), 0 4px 16px rgba(239, 68, 68, 0.24);
+  --ctrl-glow-success: 0 0 0 1px rgba(52, 211, 153, 0.52), 0 4px 16px rgba(52, 211, 153, 0.24);
 
-  --ctrl-switch-off: rgba(148, 163, 184, 0.24);
-  --ctrl-switch-on: linear-gradient(135deg, #0ea5e9, #6366f1);
-  --ctrl-switch-thumb: #f8fafc;
+  /* High-visibility switch tracks */
+  --ctrl-switch-off: #1e293b;
+  --ctrl-switch-off-border: rgba(203, 213, 225, 0.42);
+  --ctrl-switch-thumb-off: #cbd5e1;
+  --ctrl-switch-on: linear-gradient(135deg, #22d3ee 0%, #3b82f6 52%, #a78bfa 100%);
+  --ctrl-switch-thumb-on: #ffffff;
 }
 
 [data-theme="light"] {
-  --ctrl-glass-bg: rgba(255, 255, 255, 0.78);
-  --ctrl-glass-hover: rgba(255, 255, 255, 0.96);
-  --ctrl-glass-active: rgba(2, 132, 199, 0.14);
-  --ctrl-track-bg: rgba(226, 232, 240, 0.78);
-  --ctrl-inner-rim: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --ctrl-inner-press: inset 0 1px 3px rgba(15, 23, 42, 0.14);
+  --ctrl-glass-bg: rgba(255, 255, 255, 0.92);
+  --ctrl-glass-hover: #ffffff;
+  --ctrl-glass-active: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(79, 70, 229, 0.16));
+  --ctrl-track-bg: rgba(226, 232, 240, 0.92);
+  --ctrl-inner-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ctrl-inner-press: inset 0 2px 4px rgba(15, 23, 42, 0.14);
 
-  --ctrl-border: rgba(51, 65, 85, 0.2);
-  --ctrl-border-hover: rgba(2, 132, 199, 0.58);
-  --ctrl-border-active: rgba(2, 132, 199, 0.78);
+  --ctrl-border: rgba(51, 65, 85, 0.3);
+  --ctrl-border-hover: rgba(2, 132, 199, 0.78);
+  --ctrl-border-active: #0284c7;
 
-  --ctrl-primary-bg: linear-gradient(135deg, #f59e0b 0%, #ea580c 26%, #4f46e5 100%);
-  --ctrl-primary-shadow: 0 4px 14px rgba(79, 70, 229, 0.22), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
-  --ctrl-primary-shadow-hover: 0 6px 20px rgba(245, 158, 11, 0.28), 0 4px 16px rgba(79, 70, 229, 0.28), 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+  --ctrl-primary-bg: linear-gradient(135deg, #f59e0b 0%, #ea580c 42%, #4f46e5 100%);
+  --ctrl-primary-border: rgba(245, 158, 11, 0.52);
+  --ctrl-primary-shadow: 0 6px 18px rgba(79, 70, 229, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --ctrl-primary-shadow-hover: 0 8px 24px rgba(245, 158, 11, 0.34), 0 6px 20px rgba(79, 70, 229, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.52);
 
-  --ctrl-glow-cyan: 0 0 0 1px rgba(2, 132, 199, 0.26), 0 4px 12px rgba(2, 132, 199, 0.12);
-  --ctrl-glow-danger: 0 0 0 1px rgba(185, 28, 28, 0.26), 0 4px 12px rgba(220, 38, 38, 0.12);
-  --ctrl-glow-success: 0 0 0 1px rgba(4, 120, 87, 0.3), 0 4px 12px rgba(4, 120, 87, 0.14);
+  --ctrl-glow-cyan: 0 0 0 1px rgba(2, 132, 199, 0.36), 0 4px 14px rgba(2, 132, 199, 0.16);
+  --ctrl-glow-danger: 0 0 0 1px rgba(185, 28, 28, 0.36), 0 4px 14px rgba(220, 38, 38, 0.16);
+  --ctrl-glow-success: 0 0 0 1px rgba(4, 120, 87, 0.36), 0 4px 14px rgba(4, 120, 87, 0.16);
 
-  --ctrl-switch-off: rgba(100, 116, 139, 0.32);
-  --ctrl-switch-on: linear-gradient(135deg, #0284c7, #4f46e5);
-  --ctrl-switch-thumb: #ffffff;
+  --ctrl-switch-off: #cbd5e1;
+  --ctrl-switch-off-border: rgba(51, 65, 85, 0.36);
+  --ctrl-switch-thumb-off: #475569;
+  --ctrl-switch-on: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #6366f1 100%);
+  --ctrl-switch-thumb-on: #ffffff;
 }
 
-/* ---------- GLOBAL INTERACTION FOUNDATION ---------- */
+/* ---------- GLOBAL TYPOGRAPHIC IDENTITY ---------- */
+body {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, h4,
+.brand-row strong,
+.nav-btn,
+.primary-btn,
+.send-btn,
+.pill-btn,
+.pw-switch-pill,
+.modal-head h3 {
+  font-family: var(--font-display);
+}
+.navbar .brand-row strong {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+/* Global smooth control transitions & accessibility */
 button,
 .nav-btn,
 .pill-btn,
@@ -79,7 +129,6 @@ button,
 .dropdown-item,
 .pw-switch-pill,
 .prompt-chip {
-  font-family: inherit;
   transition:
     background var(--ctrl-duration) var(--ctrl-ease),
     background-color var(--ctrl-duration) var(--ctrl-ease),
@@ -97,21 +146,21 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ctrl-border-active);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--accent-soft);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.24);
 }
 
 button:disabled,
 button[aria-disabled="true"] {
-  opacity: 0.45 !important;
+  opacity: 0.44 !important;
   cursor: not-allowed !important;
   transform: none !important;
-  filter: saturate(0.5);
+  filter: saturate(0.45);
   box-shadow: none !important;
 }
 
-/* Reusable Loading Spinner state (preserves button size) */
+/* Reusable Loading Spinner state (preserves exact button dimensions) */
 button.is-loading {
   position: relative;
   color: transparent !important;
@@ -122,11 +171,10 @@ button.is-loading::after {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: currentColor;
+  border: 2.5px solid rgba(255, 255, 255, 0.32);
   border-top-color: #ffffff;
   animation: billu-spin 0.65s linear infinite;
 }
@@ -134,7 +182,7 @@ button.is-loading::after {
   to { transform: rotate(360deg); }
 }
 
-/* ---------- A. PRIMARY ACTION BUTTONS ---------- */
+/* ---------- A. HIGH-IMPACT PRIMARY ACTION BUTTONS (700, 15px) ---------- */
 .primary-btn,
 .send-btn {
   position: relative;
@@ -142,32 +190,34 @@ button.is-loading::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  gap: 7px;
+  border: 1px solid var(--ctrl-primary-border);
   border-radius: var(--ctrl-radius);
   background: var(--ctrl-primary-bg);
-  color: var(--on-accent);
-  font-weight: 650;
-  letter-spacing: 0.01em;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   box-shadow: var(--ctrl-primary-shadow);
   cursor: pointer;
 }
 .send-btn {
   height: var(--ctrl-height-composer);
-  padding: 0 18px;
-  font-size: 13px;
+  padding: 0 20px;
 }
 .primary-btn {
-  min-height: 40px;
-  padding: 9px 16px;
-  font-size: 13.5px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 15.5px;
 }
 .primary-btn::before,
 .send-btn::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.26) 50%, transparent 80%);
   transform: translateX(-120%);
   transition: transform 420ms var(--ctrl-ease);
   pointer-events: none;
@@ -175,9 +225,9 @@ button.is-loading::after {
 @media (hover: hover) {
   .primary-btn:hover:not(:disabled),
   .send-btn:hover:not(:disabled) {
-    transform: translateY(-1px) scale(1.018);
+    transform: translateY(-1.5px) scale(1.02);
     box-shadow: var(--ctrl-primary-shadow-hover);
-    filter: brightness(1.06);
+    filter: brightness(1.07);
   }
   .primary-btn:hover:not(:disabled)::before,
   .send-btn:hover:not(:disabled)::before {
@@ -190,7 +240,7 @@ button.is-loading::after {
   filter: brightness(0.98);
 }
 
-/* ---------- B. SECONDARY GLASS BUTTONS ---------- */
+/* ---------- B. PREMIUM HIGH-CONTRAST SECONDARY BUTTONS (600, 13.5–14px) ---------- */
 .pill-btn,
 .mini-btn,
 .oauth-btn {
@@ -202,30 +252,33 @@ button.is-loading::after {
   background: var(--ctrl-glass-bg);
   color: var(--text);
   box-shadow: var(--ctrl-inner-rim);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
   cursor: pointer;
   white-space: nowrap;
 }
 .pill-btn {
   height: var(--ctrl-height);
-  padding: 0 11px;
+  padding: 0 13px;
   border-radius: var(--ctrl-radius);
-  font-size: 12px;
-  font-weight: 550;
-  letter-spacing: 0.005em;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.012em;
 }
 .mini-btn {
   min-height: var(--ctrl-height-sm);
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: var(--ctrl-radius-sm);
-  font-size: 11.5px;
-  font-weight: 550;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.008em;
 }
 .oauth-btn {
-  min-height: 38px;
+  min-height: 40px;
   border-radius: var(--ctrl-radius);
-  font-size: 12.5px;
-  font-weight: 550;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 @media (hover: hover) {
@@ -272,10 +325,26 @@ button.is-loading::after {
 #overview-close-btn,
 #share-close-btn,
 #planet-close-btn {
-  background: transparent;
-  border-color: transparent;
+  background: rgba(17, 24, 39, 0.35);
+  border-color: rgba(203, 213, 225, 0.22);
   box-shadow: none;
   color: var(--text-muted);
+}
+[data-theme="light"] #reset-orbit-btn,
+[data-theme="light"] #pw-facts-btn,
+[data-theme="light"] #close-memory-btn,
+[data-theme="light"] #close-notes-btn,
+[data-theme="light"] #settings-close-btn,
+[data-theme="light"] #preview-close-btn,
+[data-theme="light"] #chats-close-btn,
+[data-theme="light"] #logs-close-btn,
+[data-theme="light"] #shortcuts-close-btn,
+[data-theme="light"] #cmd-close-btn,
+[data-theme="light"] #overview-close-btn,
+[data-theme="light"] #share-close-btn,
+[data-theme="light"] #planet-close-btn {
+  background: rgba(255, 255, 255, 0.52);
+  border-color: rgba(51, 65, 85, 0.22);
 }
 @media (hover: hover) {
   #reset-orbit-btn:hover:not(:disabled),
@@ -291,15 +360,18 @@ button.is-loading::after {
   #overview-close-btn:hover:not(:disabled),
   #share-close-btn:hover:not(:disabled),
   #planet-close-btn:hover:not(:disabled) {
-    background: var(--surface-hover);
-    border-color: var(--ctrl-border);
+    background: var(--ctrl-glass-hover);
+    border-color: var(--ctrl-border-hover);
     color: var(--text);
-    box-shadow: none;
+    box-shadow: var(--ctrl-glow-cyan);
   }
 }
 
 .link-btn {
-  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 9px;
   border-radius: var(--ctrl-radius-sm);
   border: 1px solid transparent;
   color: var(--accent);
@@ -320,12 +392,13 @@ button.is-loading::after {
 #cmd-close-btn,
 #overview-close-btn,
 #share-close-btn {
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   flex-shrink: 0;
   padding: 0;
-  font-size: 17px;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1;
   border-radius: var(--ctrl-radius-sm);
 }
@@ -345,14 +418,14 @@ button.is-loading::after {
   cursor: pointer;
 }
 #attach-btn {
-  font-size: 20px;
-  font-weight: 400;
+  font-size: 22px;
+  font-weight: 500;
 }
 #settings-btn {
   width: var(--ctrl-height-icon);
   height: var(--ctrl-height-icon);
   padding: 0;
-  font-size: 15px;
+  font-size: 17px;
   border-radius: var(--ctrl-radius);
 }
 @media (hover: hover) {
@@ -394,20 +467,27 @@ button.is-loading::after {
 .pill-btn.danger,
 .mini-btn.danger,
 .stop-btn {
-  border-color: rgba(248, 113, 113, 0.28);
-  color: var(--danger);
-  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+[data-theme="light"] .pill-btn.danger,
+[data-theme="light"] .mini-btn.danger,
+[data-theme="light"] .stop-btn {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.1);
 }
 .stop-btn {
   height: var(--ctrl-height-composer);
-  padding: 0 16px;
+  padding: 0 18px;
   border-radius: var(--ctrl-radius);
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 #clear-chat-btn {
-  color: var(--text-muted);
+  color: var(--text);
 }
 #clear-chat-btn:hover:not(:disabled) {
   border-color: var(--danger-border);
@@ -419,7 +499,7 @@ button.is-loading::after {
   .pill-btn.danger:hover:not(:disabled),
   .mini-btn.danger:hover:not(:disabled),
   .stop-btn:hover:not(:disabled) {
-    border-color: var(--danger-border);
+    border-color: #ef4444;
     background: var(--danger-bg);
     color: var(--danger);
     box-shadow: var(--ctrl-glow-danger);
@@ -432,21 +512,21 @@ button.is-loading::after {
   transform: scale(0.97);
 }
 
-/* ---------- TOP NAVIGATION BAR HIERARCHY & SEGMENTED TABS ---------- */
+/* ---------- TOP NAVIGATION BAR & BOLD SEGMENTED TABS ---------- */
 .navbar {
   gap: 10px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ctrl-border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.34);
 }
 
-/* Segmented Control Track for Main Tabs */
+/* Segmented Control Track for Main Tabs (650, 14.5–15px) */
 .nav-links {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
   background: var(--ctrl-track-bg);
   border: 1px solid var(--ctrl-border);
   box-shadow: var(--ctrl-inner-press);
@@ -454,32 +534,42 @@ button.is-loading::after {
 
 .nav-btn {
   position: relative;
-  height: 28px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 14px;
   border-radius: var(--ctrl-radius-sm);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-muted);
-  font-size: 12.2px;
-  font-weight: 550;
+  color: #e2e8f0;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
 }
+[data-theme="light"] .nav-btn {
+  color: #1e293b;
+}
 .nav-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(203, 213, 225, 0.2);
   color: var(--text);
 }
 [data-theme="light"] .nav-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.78);
 }
 .nav-btn.active {
   background: var(--ctrl-glass-active);
   border-color: var(--ctrl-border-active);
-  color: var(--text);
-  box-shadow: var(--ctrl-inner-rim), 0 0 12px rgba(56, 189, 248, 0.14);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: var(--ctrl-inner-rim), 0 0 16px rgba(34, 211, 238, 0.24);
+}
+[data-theme="light"] .nav-btn.active {
+  color: #0f172a;
 }
 .nav-btn.active::after {
   content: '';
@@ -487,22 +577,23 @@ button.is-loading::after {
   left: 12px;
   right: 12px;
   bottom: 2px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), #818cf8);
-  opacity: 0.9;
+  height: 2.5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #22d3ee, #3b82f6, #a78bfa);
 }
 
 /* Status Pill */
 .status-dot {
-  height: 30px;
-  padding: 0 11px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: var(--ctrl-radius-pill);
   border: 1px solid var(--ctrl-border);
   background: var(--ctrl-glass-bg);
   box-shadow: var(--ctrl-inner-rim);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 .status-dot:hover {
   border-color: var(--ctrl-border-hover);
@@ -511,7 +602,7 @@ button.is-loading::after {
 
 /* Unified Right Control Bar */
 .nav-right {
-  gap: 6px;
+  gap: 7px;
 }
 
 /* Connected Split Capsule (Theme & Night Controls) */
@@ -526,7 +617,7 @@ button.is-loading::after {
   background: var(--ctrl-glass-bg);
   box-shadow: var(--ctrl-inner-rim);
   overflow: hidden;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
 }
 .pill-split .pill-btn {
   height: 100%;
@@ -538,15 +629,16 @@ button.is-loading::after {
   transform: none !important;
 }
 .pill-split .pill-btn:first-child {
-  width: 34px;
+  width: 36px;
   padding: 0;
+  font-size: 15px;
 }
 .pill-split .pill-caret {
-  width: 22px;
+  width: 24px;
   padding: 0;
   border-left: 1px solid var(--ctrl-border);
-  font-size: 10px;
-  color: var(--text-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
 }
 .pill-split .pill-btn:hover:not(:disabled) {
   background: var(--ctrl-glass-hover);
@@ -564,12 +656,44 @@ button.is-loading::after {
   box-shadow: var(--ctrl-glow-cyan);
 }
 
-/* Subtle separator glow on Planet Workspace Switcher */
+/* Highlight Planet & Command buttons for unmistakable hierarchy */
+#planet-picker-btn {
+  border-color: rgba(251, 191, 36, 0.56);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(251, 191, 36, 0.1));
+  color: #fef3c7;
+}
+[data-theme="light"] #planet-picker-btn {
+  color: #78350f;
+}
+#planet-picker-btn:hover:not(:disabled),
+#planet-picker-btn[aria-expanded="true"] {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.28);
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.42), 0 4px 18px rgba(245, 158, 11, 0.24);
+}
+#command-center-btn,
+#pw-cmd-btn {
+  border-color: rgba(167, 139, 250, 0.56);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(167, 139, 250, 0.14));
+  color: #f5f3ff;
+}
+[data-theme="light"] #command-center-btn,
+[data-theme="light"] #pw-cmd-btn {
+  color: #312e81;
+}
+#command-center-btn:hover:not(:disabled),
+#pw-cmd-btn:hover:not(:disabled) {
+  border-color: #a78bfa;
+  background: rgba(99, 102, 241, 0.34);
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.42), 0 4px 18px rgba(139, 92, 246, 0.24);
+}
+
+/* Planet Workspace Switcher */
 .pw-switcher {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--ctrl-track-bg);
   border: 1px solid var(--ctrl-border);
   box-shadow: var(--ctrl-inner-press);
@@ -578,21 +702,23 @@ button.is-loading::after {
   border-radius: var(--ctrl-radius-sm);
   border: 1px solid transparent;
   background: transparent;
-  padding: 5px 11px;
-  font-size: 12px;
-  font-weight: 550;
+  padding: 6px 13px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
 }
 .pw-switch-pill:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text);
 }
 .pw-switch-pill.active {
   background: var(--ctrl-glass-active);
   border-color: var(--ctrl-border-active);
   color: var(--text);
-  box-shadow: var(--ctrl-inner-rim), 0 0 12px rgba(56, 189, 248, 0.16);
+  font-weight: 700;
+  box-shadow: var(--ctrl-inner-rim), 0 0 14px rgba(34, 211, 238, 0.22);
 }
 
 /* Segmented Tabs inside Settings Modal */
@@ -600,7 +726,7 @@ button.is-loading::after {
   gap: 4px;
   padding: 4px;
   border-bottom: none;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--ctrl-track-bg);
   border: 1px solid var(--ctrl-border);
   margin-bottom: 16px;
@@ -609,39 +735,17 @@ button.is-loading::after {
   display: none;
 }
 
-/* Highlight Planet Command & Primary Workspace buttons */
-#planet-picker-btn {
-  border-color: rgba(251, 191, 36, 0.34);
-  background: rgba(251, 191, 36, 0.08);
-}
-#planet-picker-btn:hover:not(:disabled),
-#planet-picker-btn[aria-expanded="true"] {
-  border-color: rgba(251, 191, 36, 0.65);
-  background: rgba(251, 191, 36, 0.16);
-  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3), 0 4px 14px rgba(251, 191, 36, 0.16);
-}
-#command-center-btn,
-#pw-cmd-btn {
-  border-color: rgba(99, 102, 241, 0.36);
-  background: rgba(99, 102, 241, 0.1);
-}
-#command-center-btn:hover:not(:disabled),
-#pw-cmd-btn:hover:not(:disabled) {
-  border-color: rgba(129, 140, 248, 0.72);
-  background: rgba(99, 102, 241, 0.22);
-}
-
-/* ---------- PREMIUM ANIMATED TOGGLE SWITCHES (ALL checkboxes) ---------- */
+/* ---------- HIGH-VISIBILITY FUTURISTIC TOGGLE SWITCHES (44×24px) ---------- */
 input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;
   position: relative;
-  width: 40px !important;
-  height: 22px !important;
-  min-width: 40px;
+  width: 44px !important;
+  height: 24px !important;
+  min-width: 44px;
   border-radius: 999px;
   background: var(--ctrl-switch-off);
-  border: 1px solid var(--ctrl-border);
+  border: 1.5px solid var(--ctrl-switch-off-border);
   box-shadow: var(--ctrl-inner-press);
   cursor: pointer;
   vertical-align: middle;
@@ -656,21 +760,22 @@ input[type="checkbox"]::after {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  background: var(--ctrl-switch-thumb);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34);
-  transition: transform 220ms var(--ctrl-ease), box-shadow 220ms var(--ctrl-ease);
+  background: var(--ctrl-switch-thumb-off);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+  transition: transform 220ms var(--ctrl-ease), background 180ms var(--ctrl-ease), box-shadow 220ms var(--ctrl-ease);
 }
 input[type="checkbox"]:checked {
   background: var(--ctrl-switch-on);
-  border-color: var(--ctrl-border-active);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.38);
+  border-color: #22d3ee;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.48), 0 0 0 1px rgba(167, 139, 250, 0.35);
 }
 input[type="checkbox"]:checked::after {
-  transform: translateX(18px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36), 0 0 6px rgba(255, 255, 255, 0.55);
+  transform: translateX(20px);
+  background: var(--ctrl-switch-thumb-on);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36), 0 0 8px rgba(255, 255, 255, 0.72);
 }
 @media (hover: hover) {
   input[type="checkbox"]:hover:not(:disabled) {
@@ -682,33 +787,46 @@ input[type="checkbox"]:disabled {
   cursor: not-allowed;
 }
 
-/* Compact inline switches inside Explore 3D toolbar */
+/* Bold, readable toggle labels everywhere */
+.setting-meta strong,
+.night-pop-row strong,
+.night-pop-row span,
+.pw-inline-toggle {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Compact high-visibility switches inside Explore 3D toolbar */
+#explore-toolbar {
+  padding: 8px 16px;
+  border-radius: 15px;
+  border: 1px solid var(--ctrl-border);
+  background: var(--ctrl-glass-bg);
+  box-shadow: var(--shadow), var(--ctrl-inner-rim);
+  gap: 16px;
+}
 #explore-toolbar input[type="checkbox"] {
-  width: 34px !important;
-  height: 18px !important;
-  min-width: 34px;
+  width: 38px !important;
+  height: 20px !important;
+  min-width: 38px;
 }
 #explore-toolbar input[type="checkbox"]::after {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
 }
 #explore-toolbar input[type="checkbox"]:checked::after {
-  transform: translateX(16px);
-}
-#explore-toolbar {
-  padding: 6px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--ctrl-border);
-  box-shadow: var(--shadow), var(--ctrl-inner-rim);
-  gap: 14px;
+  transform: translateX(18px);
 }
 #explore-toolbar label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -716,58 +834,62 @@ input[type="checkbox"]:disabled {
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
   background: var(--ctrl-switch-off);
-  border: 1px solid var(--ctrl-border);
+  border: 1px solid var(--ctrl-switch-off-border);
   cursor: pointer;
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--ctrl-switch-on);
   border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.72);
   transition: transform 150ms var(--ctrl-ease), box-shadow 150ms var(--ctrl-ease);
 }
 input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.16);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.78);
+  transform: scale(1.18);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.92);
 }
 input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: var(--accent);
+  background: #22d3ee;
   border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.72);
 }
 
 /* ---------- DROPDOWNS & POPOVERS ---------- */
 .dropdown-menu,
 .night-popover {
-  border-radius: 14px;
+  border-radius: 15px;
   border: 1px solid var(--ctrl-border);
+  background: var(--surface-strong);
   box-shadow: var(--shadow-strong), var(--ctrl-inner-rim);
   padding: 6px;
 }
 .dropdown-item {
   border: 1px solid transparent;
   border-radius: var(--ctrl-radius-sm);
-  padding: 7px 10px;
-  min-height: 34px;
+  padding: 8px 11px;
+  min-height: 36px;
   box-sizing: border-box;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .dropdown-item:hover {
   background: var(--ctrl-glass-hover);
+  border-color: rgba(203, 213, 225, 0.24);
   transform: translateX(2px);
 }
 .dropdown-item.active {
@@ -778,6 +900,10 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---------- PROMPT CHIPS ---------- */
 .prompt-chip {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   border: 1px solid var(--ctrl-border);
   background: var(--ctrl-glass-bg);
   box-shadow: var(--ctrl-inner-rim);
@@ -796,22 +922,16 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---------- VISUAL CONSISTENCY STANDARDIZATION ---------- */
-
-/* Subtle ghost border on Reset Orbit so it harmonizes with sibling navbar controls */
-#reset-orbit-btn {
-  border-color: rgba(148, 163, 184, 0.16);
-  background: rgba(255, 255, 255, 0.02);
-}
-
-/* Unified form input, select & time input sizing (prevents wrapping & height jumps) */
 .form-input,
 .form-select,
 input[type="time"] {
-  height: 36px;
-  min-height: 36px;
+  height: 38px;
+  min-height: 38px;
   box-sizing: border-box;
   border-radius: var(--ctrl-radius);
-  font-size: 12.5px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
   line-height: 1.2;
 }
 .night-pop-times {
@@ -823,26 +943,34 @@ input[type="time"] {
   max-width: 100%;
 }
 
-/* Shortcuts kbd badges stay crisp on one single line */
 kbd {
   white-space: nowrap;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 22px;
-  padding: 2px 7px;
-  border-radius: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 7px;
   border: 1px solid var(--ctrl-border);
   background: var(--ctrl-track-bg);
-  font-size: 11px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
 }
 
-/* Composer input aligns exactly with 40x40 buttons & keeps OFF badge cleanly inside */
 #msg {
   min-height: var(--ctrl-height-composer);
   box-sizing: border-box;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+#msg::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #tts-btn {
   position: relative;
@@ -860,26 +988,25 @@ kbd {
   letter-spacing: 0.02em;
 }
 
-/* Memory panel & Chat topbar input/button alignment */
 #memory-add-form .send-btn {
-  height: 36px;
-  font-size: 12.5px;
+  height: 38px;
+  font-size: 13.5px;
 }
 #planet-ask-btn {
-  min-height: 36px;
-  padding: 7px 12px;
-  font-size: 12.5px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
 }
 .chat-topbar .chat-search-input {
   height: var(--ctrl-height-sm);
   min-height: var(--ctrl-height-sm);
   box-sizing: border-box;
   border-radius: var(--ctrl-radius-sm);
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
-/* Settings modal clean tabs, wrapping rows & matched footer buttons */
 #settings-tabs {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -899,22 +1026,21 @@ kbd {
 }
 .modal-foot #settings-reset-btn,
 .modal-foot #settings-done-btn {
-  height: 38px;
-  min-height: 38px;
+  height: 40px;
+  min-height: 40px;
   border-radius: var(--ctrl-radius);
-  padding: 0 16px;
-  font-size: 12.5px;
+  padding: 0 18px;
+  font-size: 14px;
 }
 
-/* Planet Workspace unified button & input heights */
 #pw-back-btn,
 #pw-facts-btn,
 #pw-cmd-btn {
-  height: 32px;
-  min-height: 32px;
-  padding: 0 11px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
   border-radius: var(--ctrl-radius-sm);
-  font-size: 12px;
+  font-size: 13px;
 }
 .pw-chat-input {
   min-height: var(--ctrl-height-composer);
@@ -925,7 +1051,6 @@ kbd {
   min-height: 34px;
 }
 
-/* Universe Overview symmetric grid & equal-height cards */
 .overview-stats-grid,
 .overview-planets-grid {
   align-items: stretch;
@@ -943,11 +1068,11 @@ kbd {
   .pill-btn,
   .mini-btn,
   .nav-btn {
-    min-height: 36px;
+    min-height: 38px;
   }
   .icon-btn {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 42px;
+    min-height: 42px;
   }
   #settings-btn {
     min-width: 36px;
@@ -959,6 +1084,9 @@ kbd {
   .navbar {
     padding: 7px 10px;
     gap: 6px;
+  }
+  .navbar .brand-row strong {
+    font-size: 15px;
   }
   .nav-links {
     width: 100%;
@@ -981,23 +1109,24 @@ kbd {
   .pill-btn,
   .pill-split,
   #settings-btn {
-    height: 32px;
-    min-height: 32px;
-    font-size: 11.5px;
+    height: 34px;
+    min-height: 34px;
+    font-size: 12px;
   }
   #settings-btn {
-    width: 32px;
-    min-width: 32px;
+    width: 34px;
+    min-width: 34px;
   }
   .pill-btn {
     padding: 0 9px;
   }
   #health-pill {
-    max-width: 165px;
+    max-width: 155px;
+    height: 32px;
+    font-size: 11.5px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* Compact 2-row Explore 3D Solar toolbar on phones */
   #explore-toolbar {
     width: calc(100vw - 24px);
     max-width: 366px;
@@ -1008,9 +1137,8 @@ kbd {
     gap: 8px 12px;
   }
   #explore-toolbar label {
-    font-size: 11.5px;
+    font-size: 12px;
   }
-  /* Settings modal: prevent horizontal overflow on narrow phones */
   #settings-modal .modal-body {
     overflow-x: hidden;
   }
@@ -1021,7 +1149,6 @@ kbd {
 }
 
 @media (max-width: 600px) {
-  /* Clean 2-row mobile composer so #msg gets full width with zero cramped wrapping */
   .composer-bar {
     flex-wrap: wrap;
     gap: 8px;
@@ -1031,10 +1158,10 @@ kbd {
     order: -1;
     flex: 1 1 100%;
     width: 100%;
-    min-height: 40px;
-    font-size: 13px;
+    min-height: 42px;
+    font-size: 13.5px;
     line-height: 1.35;
-    padding: 9px 12px;
+    padding: 10px 12px;
   }
   #msg::placeholder {
     white-space: nowrap;
@@ -1043,6 +1170,10 @@ kbd {
   }
   #attach-btn {
     margin-right: auto;
+  }
+  .send-btn {
+    font-size: 14px;
+    padding: 0 18px;
   }
 }
 
