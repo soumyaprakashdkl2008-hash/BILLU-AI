@@ -196,8 +196,6 @@ export function openSettingsModal({
     inp.type = 'checkbox';
     inp.checked = Boolean(checked);
     inp.setAttribute('aria-label', label);
-    inp.style.width = '18px';
-    inp.style.height = '18px';
     inp.onchange = () => onChange(inp.checked);
     return inp;
   };
