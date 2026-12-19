@@ -69,6 +69,42 @@ export function logPlanetActivity(planetId, label) {
   }).catch(() => {});
 }
 
+export function buildTraceDetails(steps = [], startOpen = false) {
+  const details = document.createElement('details');
+  details.className = 'agent-trace';
+  if (startOpen) details.open = true;
+  const toolCount = steps.filter((s) => s.type === 'tool_call').length;
+  const routeCount = steps.filter((s) => s.type === 'route').length;
+  const parts = [`${steps.length} step${steps.length === 1 ? '' : 's'}`];
+  if (routeCount) parts.push(`${routeCount} route${routeCount === 1 ? '' : 's'}`);
+  if (toolCount) parts.push(`${toolCount} tool call${toolCount === 1 ? '' : 's'}`);
+  const summary = document.createElement('summary');
+  summary.textContent = `🧭 Agent Trace (${parts.join(' · ')})`;
+  details.appendChild(summary);
+
+  const list = document.createElement('ol');
+  list.className = 'trace-list';
+  const iconMap = { plan: '🧭', route: '🔀', tool_call: '🔧', tool_result: '👁' };
+  const labelMap = { plan: 'Plan', route: 'Delegate', tool_call: 'Tool Call', tool_result: 'Observed' };
+  steps.forEach((s) => {
+    const li = document.createElement('li');
+    li.className = `trace-step trace-${s.type || 'tool_call'}`;
+    const head = document.createElement('div');
+    head.className = 'trace-step-head';
+    head.textContent = `${iconMap[s.type] || '•'} ${labelMap[s.type] || s.type}${s.tool ? ` · ${s.tool}` : ''}`;
+    li.appendChild(head);
+    if (s.detail) {
+      const det = document.createElement('div');
+      det.className = 'trace-step-detail';
+      det.textContent = s.detail;
+      li.appendChild(det);
+    }
+    list.appendChild(li);
+  });
+  details.appendChild(list);
+  return details;
+}
+
 /**
  * Stream a contextual reply from `/chat/stream` scoped to a specific planet workspace.
  */
@@ -77,12 +113,19 @@ export async function streamPlanetPrompt({
   message,
   files = [],
   onChunk,
+  onTrace,
   signal,
   overrideLength,
 }) {
   const s = getSettings();
   const behavior = getCustomBehavior();
   const responseLength = overrideLength || behavior.responseLength || (planetId === 'mercury' ? 'short' : s.responseLength || 'normal');
+  const attachments = (files || []).map((f) => ({
+    name: f.name,
+    mimeType: f.mimeType || 'text/plain',
+    ...(f.textContent ? { textContent: f.textContent } : f.text ? { textContent: f.text } : {}),
+    ...(f.base64Data ? { base64Data: f.base64Data } : f.base64 ? { base64Data: f.base64 } : {}),
+  }));
 
   const res = await fetch('/chat/stream', {
     method: 'POST',
@@ -91,7 +134,7 @@ export async function streamPlanetPrompt({
     headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       message,
-      files,
+      attachments,
       settings: {
         model: s.model,
         temperature: s.temperature,
@@ -130,6 +173,7 @@ export async function streamPlanetPrompt({
       let ev;
       try { ev = JSON.parse(raw); } catch { continue; }
       if (ev.error) throw new Error(ev.error);
+      if (ev.trace) onTrace?.(ev.trace);
       const piece = ev.delta ?? ev.chunk ?? ev.text ?? '';
       if (piece) {
         full += piece;
@@ -299,7 +343,11 @@ export function mountPlanetChat({
         });
       }
 
-      bubble.append(head, content, foot);
+      if (Array.isArray(m.trace) && m.trace.length) {
+        bubble.append(head, content, buildTraceDetails(m.trace), foot);
+      } else {
+        bubble.append(head, content, foot);
+      }
       logEl.appendChild(bubble);
     });
     logEl.scrollTop = logEl.scrollHeight;
@@ -327,6 +375,8 @@ export function mountPlanetChat({
     logEl.appendChild(streamBubble);
     logEl.scrollTop = logEl.scrollHeight;
 
+    const traceSteps = [];
+    let liveTraceEl = null;
     abortCtrl = new AbortController();
     try {
       const reply = await streamPlanetPrompt({
@@ -334,13 +384,21 @@ export function mountPlanetChat({
         message: clean,
         signal: abortCtrl.signal,
         overrideLength: opts.overrideLength,
+        onTrace: (step) => {
+          traceSteps.push(step);
+          const next = buildTraceDetails(traceSteps, traceSteps.length <= 4);
+          if (liveTraceEl) liveTraceEl.replaceWith(next);
+          else streamBubble.appendChild(next);
+          liveTraceEl = next;
+          logEl.scrollTop = logEl.scrollHeight;
+        },
         onChunk: (partial) => {
           renderSafeMarkdown(streamMd, partial);
           logEl.scrollTop = logEl.scrollHeight;
         },
       });
       const updated = getPlanetThread(planet.id);
-      updated.push({ role: 'assistant', content: reply || '(Empty response)', ts: new Date().toISOString() });
+      updated.push({ role: 'assistant', content: reply || '(Empty response)', trace: traceSteps, ts: new Date().toISOString() });
       savePlanetThread(planet.id, updated);
       logPlanetActivity(planet.id, `${planet.name}: ${clean.slice(0, 60)}`);
       renderThread();

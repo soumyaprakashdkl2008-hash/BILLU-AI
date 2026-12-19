@@ -121,7 +121,7 @@ export const studyTools = [
     parameters: z.object({
       topic: z.string().min(1),
       startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-      intervalsDays: z.array(z.number().int().positive()).optional(),
+      intervalsDays: z.array(z.number().int().min(1)).optional(),
     }),
     execute: ({ topic, startDate, intervalsDays = [1, 3, 7, 14, 30] }) => {
       const base = startDate ? new Date(`${startDate}T00:00:00Z`) : new Date();
@@ -164,7 +164,7 @@ export const studyTools = [
     name: 'build_study_timetable',
     description: 'Use when allocating daily study hours across subjects weighted by upcoming exam dates.',
     parameters: z.object({
-      dailyHours: z.number().positive().max(16),
+      dailyHours: z.number().min(0.0001).max(16),
       subjects: z.array(z.object({ name: z.string().min(1), examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).min(1),
       todayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }),
@@ -324,7 +324,7 @@ export const studyTools = [
     parameters: z.object({
       action: z.enum(['log', 'summary']),
       subject: z.string().optional(),
-      minutes: z.number().int().positive().max(1440).optional(),
+      minutes: z.number().int().min(1).max(1440).optional(),
     }),
     execute: async ({ action, subject, minutes }) => {
       const store = getStore();
@@ -351,9 +351,9 @@ export const studyTools = [
     parameters: z.object({
       courses: z.array(z.object({
         name: z.string().optional(),
-        credits: z.number().positive(),
+        credits: z.number().min(0.0001),
         gradePoint: z.number().min(0).max(10),
-        maxScale: z.number().positive().optional(),
+        maxScale: z.number().min(0.0001).optional(),
       })).min(1),
     }),
     execute: ({ courses }) => {

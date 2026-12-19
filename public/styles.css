@@ -745,6 +745,41 @@ button.mobile-menu-btn { display: none; }
   padding-top: 6px;
   border-top: 1px solid var(--border);
 }
+
+/* Visible step-by-step ADK agent trace (plan, delegate/route, tool call & observation) */
+.agent-trace {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+  font-size: 11.5px;
+}
+.agent-trace summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  user-select: none;
+}
+.trace-list {
+  margin: 6px 0 2px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trace-step { color: var(--text-muted); line-height: 1.35; }
+.trace-step-head { font-weight: 600; color: var(--text); }
+.trace-step-detail {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  color: var(--text-subtle);
+  word-break: break-word;
+  margin-top: 1px;
+}
+.trace-route .trace-step-head { color: var(--gold); }
+.trace-tool_call .trace-step-head { color: var(--accent); }
+.trace-tool_result .trace-step-head { color: var(--success); }
 .bubble-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .file-tag {
   font-size: 11px;

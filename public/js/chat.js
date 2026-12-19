@@ -246,10 +246,50 @@ export function initChat({ voice, onAfterReply, onAgentPulse, onOpenChatMode }) 
         actions.appendChild(regenBtn);
       }
 
+      if (msgObj.trace && msgObj.trace.length) {
+        div.appendChild(buildTraceElement(msgObj.trace));
+      }
       div.appendChild(actions);
     }
 
     return { div, body };
+  }
+
+  function buildTraceElement(steps = [], startOpen = false) {
+    const details = document.createElement('details');
+    details.className = 'agent-trace';
+    if (startOpen) details.open = true;
+
+    const summary = document.createElement('summary');
+    const toolCount = steps.filter((s) => s.type === 'tool_call').length;
+    const routeCount = steps.filter((s) => s.type === 'route').length;
+    const parts = [`${steps.length} step${steps.length === 1 ? '' : 's'}`];
+    if (routeCount) parts.push(`${routeCount} route${routeCount === 1 ? '' : 's'}`);
+    if (toolCount) parts.push(`${toolCount} tool call${toolCount === 1 ? '' : 's'}`);
+    summary.textContent = `🧭 Agent Trace (${parts.join(' · ')})`;
+    details.appendChild(summary);
+
+    const list = document.createElement('ol');
+    list.className = 'trace-list';
+    const iconMap = { plan: '🧭', route: '🔀', tool_call: '🔧', tool_result: '👁' };
+    const labelMap = { plan: 'Plan', route: 'Delegate', tool_call: 'Tool Call', tool_result: 'Observed' };
+    for (const s of steps) {
+      const li = document.createElement('li');
+      li.className = `trace-step trace-${s.type || 'tool_call'}`;
+      const head = document.createElement('div');
+      head.className = 'trace-step-head';
+      head.textContent = `${iconMap[s.type] || '•'} ${labelMap[s.type] || s.type}${s.tool ? ` · ${s.tool}` : ''}`;
+      li.appendChild(head);
+      if (s.detail) {
+        const det = document.createElement('div');
+        det.className = 'trace-step-detail';
+        det.textContent = s.detail;
+        li.appendChild(det);
+      }
+      list.appendChild(li);
+    }
+    details.appendChild(list);
+    return details;
   }
 
   function renderActiveChat(welcomeName = '') {
@@ -341,6 +381,8 @@ export function initChat({ voice, onAfterReply, onAgentPulse, onOpenChatMode }) 
     let hasText = false;
     let accumulated = '';
     let abortedByUser = false;
+    const traceSteps = [];
+    let liveTraceEl = null;
 
     const settingsSnapshot = getSettings();
 
@@ -389,6 +431,13 @@ export function initChat({ voice, onAfterReply, onAgentPulse, onOpenChatMode }) 
             const payload = JSON.parse(line.slice(6));
             if (payload.error) {
               throw new Error(payload.error);
+            } else if (payload.trace) {
+              traceSteps.push(payload.trace);
+              const nextTrace = buildTraceElement(traceSteps, traceSteps.length <= 4);
+              if (liveTraceEl) liveTraceEl.replaceWith(nextTrace);
+              else liveDiv.appendChild(nextTrace);
+              liveTraceEl = nextTrace;
+              chatEl.scrollTop = chatEl.scrollHeight;
             } else if (payload.delta) {
               hasText = true;
               accumulated += payload.delta;
@@ -400,7 +449,7 @@ export function initChat({ voice, onAfterReply, onAgentPulse, onOpenChatMode }) 
       }
 
       const finalText = accumulated.trim() || '(No response)';
-      chat.messages.push({ role: 'bot', text: finalText, ts: new Date().toISOString() });
+      chat.messages.push({ role: 'bot', text: finalText, trace: traceSteps, ts: new Date().toISOString() });
       chat.updatedAt = new Date().toISOString();
       saveChatsStore();
       renderActiveChat();
@@ -413,11 +462,11 @@ export function initChat({ voice, onAfterReply, onAgentPulse, onOpenChatMode }) 
         abortedByUser = true;
         const partial = accumulated.trim();
         const savedText = partial ? `${partial}\n\n*(Stopped)*` : '*(Generation stopped)*';
-        chat.messages.push({ role: 'bot', text: savedText, ts: new Date().toISOString() });
+        chat.messages.push({ role: 'bot', text: savedText, trace: traceSteps, ts: new Date().toISOString() });
         voice?.setThinking?.(false);
       } else {
         const friendly = classifyFriendlyError(err.message);
-        chat.messages.push({ role: 'err', text: friendly, ts: new Date().toISOString() });
+        chat.messages.push({ role: 'err', text: friendly, trace: traceSteps, ts: new Date().toISOString() });
         voice?.setError?.(friendly);
         showToast(friendly, 'error', 4200);
       }

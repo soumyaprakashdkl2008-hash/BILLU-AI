@@ -91,7 +91,7 @@ export const productivityTools = [
     description: 'Use when turning a list of tasks with durations into a timed daily schedule starting at HH:MM.',
     parameters: z.object({
       startTime: z.string().regex(/^\d{2}:\d{2}$/),
-      tasks: z.array(z.object({ title: z.string().min(1), minutes: z.number().int().positive().max(480) })).min(1),
+      tasks: z.array(z.object({ title: z.string().min(1), minutes: z.number().int().min(1).max(480) })).min(1),
     }),
     execute: ({ startTime, tasks }) => {
       const [hh, mm] = startTime.split(':').map(Number);
@@ -168,7 +168,7 @@ export const productivityTools = [
     name: 'evaluate_decision_matrix',
     description: 'Use when comparing options against weighted criteria to rank the best choice objectively.',
     parameters: z.object({
-      weights: z.record(z.string(), z.number().positive()),
+      weights: z.record(z.string(), z.number().min(0.0001)),
       options: z.array(z.object({ name: z.string().min(1), scores: z.record(z.string(), z.number()) })).min(1),
     }),
     execute: ({ weights, options }) => {
@@ -186,7 +186,7 @@ export const productivityTools = [
     description: 'Use when recording a deep-work focus session with activity name and duration in minutes.',
     parameters: z.object({
       activity: z.string().min(1),
-      minutes: z.number().int().positive().max(600),
+      minutes: z.number().int().min(1).max(600),
     }),
     execute: async ({ activity, minutes }) => {
       const store = getStore();

@@ -1,6 +1,32 @@
-# BILLU AI 🐱 — Personal AI Assistant (200 Tools + 17 Specialist Agents)
+# BILLU AI 🐱 — Interactive 3D AI Universe (200 Tools + 17 Specialist Agents)
 
-A personalized Node.js + `@google/adk` assistant built with a **Router + 17 Specialist Agents** architecture, persistent per-user memory, a local `.txt` / `.md` knowledge base, a sandboxed `workspace/` file system, and a 3D Solar System web interface.
+A personalized Node.js + `@google/adk` assistant built with a **One Central Brain + 17 Specialist Agents** architecture, persistent per-user SQLite memory, a local `.txt` / `.md` knowledge base, a sandboxed `workspace/` file system, visible **step-by-step agent & tool traces**, and an interactive **3D Solar System** web interface with 7 specialized planet workspaces.
+
+**Live Deployment:** [https://billu-ai-uik4.onrender.com/](https://billu-ai-uik4.onrender.com/)  
+**Demo Video Guide:** See [DEMO_SCRIPT.md](DEMO_SCRIPT.md) for the 3–5 minute presentation walkthrough.
+
+---
+
+## Problem Statement
+
+Students and builders often juggle disconnected tools—one app for chat, another for notes, flashcards, project boards, calculations, and web research—losing personal context, study progress, and visibility into how AI answers are produced. Standard chatbots also hide which tools were used and lack safe confirmation gates before destructive actions.
+
+## Solution Description
+
+**BILLU AI** unifies everyday study, project, research, memory, and creative workflows into **one central `@google/adk` AI brain** accessed through an interactive **3D Solar System** (`Three.js`):
+
+- **7 Dedicated Planet Workspaces** sharing one user identity, memory, and SQLite conversation history:
+  - `1` **Mercury** — *Quick Intelligence Center* (concise 1–3 sentence answers, quick math/units/rewrite/translate)
+  - `2` **Venus** — *Personal Intelligence Center* (profile, learning preferences, live AI tone & explanation depth)
+  - `3` **Earth** — *Study Intelligence Center* (subjects & exam countdowns, study timetable, spaced-repetition flashcards, quizzes, Pomodoro)
+  - `4` **Mars** — *Project & Coding Center* (projects, To-Do/Doing/Done Kanban board, static Python/Java/Web coding help)
+  - `5` **Jupiter** — *Knowledge & Research Center* (local `knowledge/` note citations + verified DuckDuckGo web search)
+  - `6` **Saturn** — *AI Memory Center* (categorized real memory matrix + Knowledge Notes Vault)
+  - `7` **Neptune** — *Creative Intelligence Center* (pinned idea board, brainstorming modes, Send-to-Mars)
+  - **Sun, Asteroid Belt, Uranus** — clickable 3D info cards (*workspace coming soon*)
+- **200 Real Tools across 17 Specialist Agents**: Delegated dynamically via ADK `transfer_to_agent` (calculator, unit converter, sandboxed file ops, CSV/JSON analyzer, study/productivity/finance/dev tools, web fetch, knowledge search, memory CRUD).
+- **Visible Step-by-Step Agent Trace**: Streams real ADK planning, routing (`transfer_to_agent`), tool calls, and sanitized observations into a collapsible **Agent Trace** panel inside every assistant reply.
+- **Safety, Auth & Voice**: Server-only `GEMINI_API_KEY` in `.env`, Zod input validation, confirmation-guarded destructive actions (`confirm: true` + UI modals), `scrypt` hashed auth + `httpOnly` cookies, strict CORS & CSP headers, Light/Dark/System + Night Mode themes, and Web Speech + Gemini `/voice/transcribe` fallback.
 
 ---
 

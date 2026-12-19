@@ -20,6 +20,7 @@ import { loadProfile, MODEL_NAME, rootAgent } from './agent.js';
 import { closeDb, dbAddChatMessage, dbClearUserChats, dbListChats, dbGetChatMessages, getDb } from './db/database.js';
 import { runMigration } from './db/migrate.js';
 import { listKnowledgeFiles } from './knowledge.js';
+import { formatTraceStep, sanitizeTraceValue } from './lib/trace.js';
 import { logEvent } from './logger.js';
 import { createRateLimiter, securityHeadersMiddleware, strictCorsMiddleware } from './middleware/security.js';
 import { runWithRequestOptions } from './requestContext.js';
@@ -336,6 +337,14 @@ app.post('/chat', chatLimiter, async (req, res) => {
     const user = resolveUser(req);
     const sessionId = await getOrCreateSession(user.userId);
     let reply = '';
+    const trace = [
+      formatTraceStep({
+        type: 'plan',
+        author: 'billu_ai',
+        tool: reqSettings.planetId ? `workspace:${reqSettings.planetId}` : 'router',
+        detail: `Handling request via ${reqSettings.model}${reqSettings.planetId ? ` in ${reqSettings.planetId} context` : ''}`,
+      }),
+    ];
 
     await runWithRequestOptions(reqSettings, async () => {
       for await (const event of runner.runAsync({
@@ -348,6 +357,26 @@ app.post('/chat', chatLimiter, async (req, res) => {
           throw Object.assign(new Error(formatAdkError(event)), { httpStatus: 502 });
         }
         if (event.author === 'user') continue;
+        for (const call of getFunctionCalls(event)) {
+          trace.push(
+            formatTraceStep({
+              type: call.name === 'transfer_to_agent' ? 'route' : 'tool_call',
+              author: event.author || 'billu_ai',
+              tool: call.name,
+              detail: sanitizeTraceValue(call.args || {}),
+            })
+          );
+        }
+        for (const resp of getFunctionResponses(event)) {
+          trace.push(
+            formatTraceStep({
+              type: 'tool_result',
+              author: event.author || 'billu_ai',
+              tool: resp.name,
+              detail: sanitizeTraceValue(resp.response || {}),
+            })
+          );
+        }
         if (isFinalResponse(event)) reply += stringifyContent(event);
       }
     });
@@ -365,7 +394,7 @@ app.post('/chat', chatLimiter, async (req, res) => {
     }
 
     logEvent({ category: 'chat', userId: user.userId, action: 'chat_reply', durationMs: Date.now() - started, detail: reqSettings.model });
-    res.json({ reply: finalReply, profile: latestProfile, model: reqSettings.model || MODEL_NAME });
+    res.json({ reply: finalReply, trace, profile: latestProfile, model: reqSettings.model || MODEL_NAME });
   } catch (err) {
     const msg = err.httpStatus === 502 ? err.message : formatAdkError(err);
     logEvent({ level: 'error', category: 'chat', userId: resolveUser(req).userId, action: 'chat_reply', durationMs: Date.now() - started, status: 'error', detail: msg });
@@ -419,6 +448,15 @@ app.post('/chat/stream', chatLimiter, async (req, res) => {
     let accumulatedReply = '';
 
     await runWithRequestOptions(reqSettings, async () => {
+      sendEvent({
+        trace: formatTraceStep({
+          type: 'plan',
+          author: 'billu_ai',
+          tool: reqSettings.planetId ? `workspace:${reqSettings.planetId}` : 'router',
+          detail: `Planning via ${reqSettings.model}${reqSettings.planetId ? ` (${reqSettings.planetId} workspace context)` : ''}`,
+        }),
+      });
+
       for (let attempt = 0; attempt < 2; attempt++) {
         let sentInCurrentTurn = false;
         let retryableErr = null;
@@ -443,7 +481,28 @@ app.post('/chat/stream', chatLimiter, async (req, res) => {
             break;
           }
           if (event.author === 'user') continue;
-          if (getFunctionCalls(event).length > 0 || getFunctionResponses(event).length > 0) {
+          const fnCalls = getFunctionCalls(event);
+          const fnResps = getFunctionResponses(event);
+          if (fnCalls.length > 0 || fnResps.length > 0) {
+            for (const call of fnCalls) {
+              const step = formatTraceStep({
+                type: call.name === 'transfer_to_agent' ? 'route' : 'tool_call',
+                author: event.author || 'billu_ai',
+                tool: call.name,
+                detail: sanitizeTraceValue(call.args || {}),
+              });
+              sendEvent({ trace: step });
+              logEvent({ category: 'tool', userId: user.userId, toolName: call.name, action: step.type, detail: step.detail });
+            }
+            for (const resp of fnResps) {
+              const step = formatTraceStep({
+                type: 'tool_result',
+                author: event.author || 'billu_ai',
+                tool: resp.name,
+                detail: sanitizeTraceValue(resp.response || {}),
+              });
+              sendEvent({ trace: step });
+            }
             sentInCurrentTurn = false;
             continue;
           }

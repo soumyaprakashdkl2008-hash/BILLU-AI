@@ -1,6 +1,6 @@
 // Global AI Command Center (Ctrl+K): context-aware Ask BILLU AI, doc attachments, voice dictation, workspace switching & search.
 import { getSelectableBodies, getWorkspacePlanets } from '/config/planets.js';
-import { streamPlanetPrompt } from './aiClient.js';
+import { buildTraceDetails, streamPlanetPrompt } from './aiClient.js';
 import { authHeaders, formatBytes, renderSafeMarkdown, showToast } from '../ui.js';
 
 const MAX_CMD_FILES = 3;
@@ -181,6 +181,8 @@ export function initCommandCenter({
     attachedFiles = [];
     renderCmdAttachments();
 
+    const traceSteps = [];
+    let liveTraceEl = null;
     try {
       const mdBox = document.createElement('div');
       mdBox.className = 'md-content';
@@ -191,6 +193,13 @@ export function initCommandCenter({
         message: q || 'Please analyze and summarize these attached documents.',
         files: filesToSend,
         signal: activeAbort.signal,
+        onTrace: (step) => {
+          traceSteps.push(step);
+          const next = buildTraceDetails(traceSteps, traceSteps.length <= 4);
+          if (liveTraceEl) liveTraceEl.replaceWith(next);
+          else answerEl.appendChild(next);
+          liveTraceEl = next;
+        },
         onChunk: (txt) => renderSafeMarkdown(mdBox, txt),
       });
     } catch (err) {

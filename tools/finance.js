@@ -26,7 +26,7 @@ export const financeTools = [
     name: 'add_expense',
     description: 'Use when recording a personal expense with amount, category, and optional description.',
     parameters: z.object({
-      amount: z.number().positive(),
+      amount: z.number().min(0.0001),
       category: z.string().min(1).max(50),
       description: z.string().max(200).optional(),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -85,7 +85,7 @@ export const financeTools = [
     name: 'check_budget',
     description: 'Use when setting a monthly budget or comparing current spending against the budget.',
     parameters: z.object({
-      monthlyBudget: z.number().positive().optional(),
+      monthlyBudget: z.number().min(0.0001).optional(),
       month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
     }),
     execute: async ({ monthlyBudget, month }) => {
@@ -116,9 +116,9 @@ export const financeTools = [
     name: 'calculate_emi',
     description: 'Use when calculating monthly loan EMI, total interest, and total repayment.',
     parameters: z.object({
-      principal: z.number().positive(),
+      principal: z.number().min(0.0001),
       annualRatePercent: z.number().min(0).max(100),
-      months: z.number().int().positive().max(600),
+      months: z.number().int().min(1).max(600),
     }),
     execute: ({ principal, annualRatePercent, months }) => {
       const r = annualRatePercent / 12 / 100;
@@ -140,10 +140,10 @@ export const financeTools = [
     description: 'Use when calculating simple or compound interest on a principal amount.',
     parameters: z.object({
       mode: z.enum(['simple', 'compound']),
-      principal: z.number().positive(),
+      principal: z.number().min(0.0001),
       annualRatePercent: z.number().min(0).max(200),
-      years: z.number().positive().max(100),
-      compoundsPerYear: z.number().int().positive().max(365).optional(),
+      years: z.number().min(0.0001).max(100),
+      compoundsPerYear: z.number().int().min(1).max(365).optional(),
     }),
     execute: ({ mode, principal, annualRatePercent, years, compoundsPerYear = 1 }) => {
       const r = annualRatePercent / 100;
@@ -167,9 +167,9 @@ export const financeTools = [
     name: 'calculate_sip_return',
     description: 'Use when estimating Systematic Investment Plan (SIP) maturity value from monthly investments.',
     parameters: z.object({
-      monthlyAmount: z.number().positive(),
+      monthlyAmount: z.number().min(0.0001),
       annualReturnPercent: z.number().min(0).max(100),
-      years: z.number().positive().max(60),
+      years: z.number().min(0.0001).max(60),
     }),
     execute: ({ monthlyAmount, annualReturnPercent, years }) => {
       const n = Math.round(years * 12);
@@ -192,9 +192,9 @@ export const financeTools = [
     name: 'plan_savings_goal',
     description: 'Use when calculating how much to save monthly (or months needed) to reach a target savings goal.',
     parameters: z.object({
-      targetAmount: z.number().positive(),
+      targetAmount: z.number().min(0.0001),
       currentSavings: z.number().min(0).optional(),
-      months: z.number().int().positive().max(600),
+      months: z.number().int().min(1).max(600),
     }),
     execute: ({ targetAmount, currentSavings = 0, months }) => {
       const remaining = Math.max(0, targetAmount - currentSavings);
@@ -213,7 +213,7 @@ export const financeTools = [
     name: 'split_bill',
     description: 'Use when splitting a bill evenly among people with optional tip percentage.',
     parameters: z.object({
-      totalAmount: z.number().positive(),
+      totalAmount: z.number().min(0.0001),
       people: z.number().int().min(1).max(200),
       tipPercent: z.number().min(0).max(100).optional(),
     }),

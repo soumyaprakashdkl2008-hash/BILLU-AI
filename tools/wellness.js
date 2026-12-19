@@ -20,8 +20,8 @@ export const wellnessTools = [
     name: 'calculate_bmi',
     description: 'Use when calculating Body Mass Index (BMI) from height (cm) and weight (kg).',
     parameters: z.object({
-      weightKg: z.number().positive().max(400),
-      heightCm: z.number().positive().max(300),
+      weightKg: z.number().min(0.0001).max(400),
+      heightCm: z.number().min(0.0001).max(300),
     }),
     execute: ({ weightKg, heightCm }) => {
       const m = heightCm / 100;
@@ -36,7 +36,7 @@ export const wellnessTools = [
     description: 'Use when logging daily water intake in ml/glasses or viewing today’s hydration total.',
     parameters: z.object({
       action: z.enum(['log', 'summary']),
-      ml: z.number().int().positive().max(5000).optional(),
+      ml: z.number().int().min(1).max(5000).optional(),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }),
     execute: async ({ action, ml, date }) => {
@@ -57,7 +57,7 @@ export const wellnessTools = [
     description: 'Use when recording hours slept or summarizing recent sleep duration averages.',
     parameters: z.object({
       action: z.enum(['log', 'summary']),
-      hours: z.number().positive().max(24).optional(),
+      hours: z.number().min(0.0001).max(24).optional(),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }),
     execute: async ({ action, hours, date }) => {

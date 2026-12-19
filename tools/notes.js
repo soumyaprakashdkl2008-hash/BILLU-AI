@@ -48,7 +48,7 @@ export const notesTools = [
     name: 'list_notes',
     description: 'Use when listing all saved notes.',
     parameters: z.object({
-      limit: z.number().int().positive().max(100).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
     }),
     execute: ({ limit = 50 }) => {
       const store = getStore();
