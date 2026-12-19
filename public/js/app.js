@@ -200,10 +200,33 @@ planetRouter = createViewRouter({
   },
 });
 
+function closeAllDropdowns(except = '') {
+  if (except !== 'planet') {
+    planetListMenu?.classList.add('hidden');
+    planetPickerBtn?.setAttribute('aria-expanded', 'false');
+  }
+  if (except !== 'theme') {
+    document.getElementById('theme-dropdown')?.classList.add('hidden');
+    document.getElementById('theme-menu-btn')?.setAttribute('aria-expanded', 'false');
+  }
+  if (except !== 'night') {
+    document.getElementById('night-popover')?.classList.add('hidden');
+    document.getElementById('night-popover-btn')?.setAttribute('aria-expanded', 'false');
+  }
+  if (except !== 'profile') {
+    profileMenu?.classList.add('hidden');
+    accountPill?.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function closeMobileNav() {
+  navLinks?.classList.remove('mobile-open');
+  mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+}
+
 planetPickerBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
-  themeDropdown?.classList.add('hidden');
-  nightPopover?.classList.add('hidden');
+  closeAllDropdowns('planet');
   const open = planetListMenu?.classList.toggle('hidden') === false;
   planetPickerBtn.setAttribute('aria-expanded', String(open));
   if (open) planetListMenu?.querySelector('button')?.focus();
@@ -744,10 +767,10 @@ guestBtn?.addEventListener('click', async () => {
 });
 
 // Navbar bindings
-document.getElementById('nav-chat')?.addEventListener('click', () => setMode('chat'));
-document.getElementById('nav-explore')?.addEventListener('click', () => setMode('explore'));
-document.getElementById('nav-memory')?.addEventListener('click', () => toggleSidePanel('memory'));
-document.getElementById('nav-notes')?.addEventListener('click', () => toggleSidePanel('notes'));
+document.getElementById('nav-chat')?.addEventListener('click', () => { closeMobileNav(); setMode('chat'); });
+document.getElementById('nav-explore')?.addEventListener('click', () => { closeMobileNav(); setMode('explore'); });
+document.getElementById('nav-memory')?.addEventListener('click', () => { closeMobileNav(); toggleSidePanel('memory'); });
+document.getElementById('nav-notes')?.addEventListener('click', () => { closeMobileNav(); toggleSidePanel('notes'); });
 document.getElementById('close-memory-btn')?.addEventListener('click', () => toggleSidePanel('memory'));
 document.getElementById('close-notes-btn')?.addEventListener('click', () => toggleSidePanel('notes'));
 
@@ -769,7 +792,9 @@ document.getElementById('clear-chat-btn')?.addEventListener('click', () => chatA
 document.getElementById('signout-btn')?.addEventListener('click', signOut);
 
 // Profile menu bindings
-accountPill?.addEventListener('click', () => {
+accountPill?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeAllDropdowns('profile');
   const hidden = profileMenu.classList.toggle('hidden');
   accountPill.setAttribute('aria-expanded', String(!hidden));
 });
@@ -909,8 +934,7 @@ subscribeTheme((state) => {
 themeBtn?.addEventListener('click', handleCycleTheme);
 themeMenuBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
-  nightPopover?.classList.add('hidden');
-  nightPopoverBtn?.setAttribute('aria-expanded', 'false');
+  closeAllDropdowns('theme');
   const open = themeDropdown?.classList.toggle('hidden') === false;
   themeMenuBtn.setAttribute('aria-expanded', String(open));
 });
@@ -929,8 +953,7 @@ themeDropdown?.querySelectorAll('[data-theme-pick]').forEach((item) => {
 nightBtn?.addEventListener('click', handleToggleNight);
 nightPopoverBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
-  themeDropdown?.classList.add('hidden');
-  themeMenuBtn?.setAttribute('aria-expanded', 'false');
+  closeAllDropdowns('night');
   const open = nightPopover?.classList.toggle('hidden') === false;
   nightPopoverBtn.setAttribute('aria-expanded', String(open));
 });

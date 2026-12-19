@@ -321,7 +321,9 @@ button.is-loading::after {
 #overview-close-btn,
 #share-close-btn {
   width: 30px;
+  min-width: 30px;
   height: 30px;
+  flex-shrink: 0;
   padding: 0;
   font-size: 17px;
   line-height: 1;
@@ -517,6 +519,8 @@ button.is-loading::after {
   display: inline-flex;
   align-items: center;
   gap: 0;
+  height: var(--ctrl-height);
+  box-sizing: border-box;
   border-radius: var(--ctrl-radius);
   border: 1px solid var(--ctrl-border);
   background: var(--ctrl-glass-bg);
@@ -525,7 +529,7 @@ button.is-loading::after {
   backdrop-filter: blur(12px);
 }
 .pill-split .pill-btn {
-  height: 32px;
+  height: 100%;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -751,8 +755,11 @@ input[type="range"]::-moz-range-thumb {
   padding: 6px;
 }
 .dropdown-item {
+  border: 1px solid transparent;
   border-radius: var(--ctrl-radius-sm);
-  padding: 8px 10px;
+  padding: 7px 10px;
+  min-height: 34px;
+  box-sizing: border-box;
   font-size: 12.5px;
   font-weight: 500;
   display: flex;
@@ -765,7 +772,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .dropdown-item.active {
   background: var(--ctrl-glass-active);
-  border: 1px solid var(--ctrl-border-active);
+  border-color: var(--ctrl-border-active);
   color: var(--text);
 }
 
@@ -786,6 +793,149 @@ input[type="range"]::-moz-range-thumb {
 }
 .prompt-chip:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* ---------- VISUAL CONSISTENCY STANDARDIZATION ---------- */
+
+/* Subtle ghost border on Reset Orbit so it harmonizes with sibling navbar controls */
+#reset-orbit-btn {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Unified form input, select & time input sizing (prevents wrapping & height jumps) */
+.form-input,
+.form-select,
+input[type="time"] {
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
+  border-radius: var(--ctrl-radius);
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.night-pop-times {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.night-pop-times input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Shortcuts kbd badges stay crisp on one single line */
+kbd {
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--ctrl-border);
+  background: var(--ctrl-track-bg);
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* Composer input aligns exactly with 40x40 buttons & keeps OFF badge cleanly inside */
+#msg {
+  min-height: var(--ctrl-height-composer);
+  box-sizing: border-box;
+}
+#tts-btn {
+  position: relative;
+  overflow: hidden;
+}
+#tts-btn .tts-badge {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1.5px 3px;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+
+/* Memory panel & Chat topbar input/button alignment */
+#memory-add-form .send-btn {
+  height: 36px;
+  font-size: 12.5px;
+}
+#planet-ask-btn {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
+.chat-topbar .chat-search-input {
+  height: var(--ctrl-height-sm);
+  min-height: var(--ctrl-height-sm);
+  box-sizing: border-box;
+  border-radius: var(--ctrl-radius-sm);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* Settings modal clean tabs, wrapping rows & matched footer buttons */
+#settings-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#settings-tabs::-webkit-scrollbar {
+  display: none;
+}
+.setting-row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.setting-row .form-select,
+.setting-row .form-input {
+  max-width: 100%;
+}
+.modal-foot #settings-reset-btn,
+.modal-foot #settings-done-btn {
+  height: 38px;
+  min-height: 38px;
+  border-radius: var(--ctrl-radius);
+  padding: 0 16px;
+  font-size: 12.5px;
+}
+
+/* Planet Workspace unified button & input heights */
+#pw-back-btn,
+#pw-facts-btn,
+#pw-cmd-btn {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: var(--ctrl-radius-sm);
+  font-size: 12px;
+}
+.pw-chat-input {
+  min-height: var(--ctrl-height-composer);
+  height: var(--ctrl-height-composer);
+  box-sizing: border-box;
+}
+.pw-chat-form .mini-btn {
+  min-height: 34px;
+}
+
+/* Universe Overview symmetric grid & equal-height cards */
+.overview-stats-grid,
+.overview-planets-grid {
+  align-items: stretch;
+}
+.overview-planet-tile {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 /* ---------- RESPONSIVE & TOUCH DEVICES ---------- */
@@ -815,10 +965,84 @@ input[type="range"]::-moz-range-thumb {
     order: 3;
     justify-content: flex-start;
   }
-  .pill-btn {
+  .nav-links:not(.mobile-open) {
+    display: none;
+  }
+  .nav-links.mobile-open {
+    display: flex;
+    background: var(--surface-strong) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--ctrl-border);
+    box-shadow: var(--shadow-strong);
+    z-index: 60;
+    padding: 8px;
+    border-radius: 14px;
+  }
+  .pill-btn,
+  .pill-split,
+  #settings-btn {
     height: 32px;
-    padding: 0 9px;
+    min-height: 32px;
     font-size: 11.5px;
+  }
+  #settings-btn {
+    width: 32px;
+    min-width: 32px;
+  }
+  .pill-btn {
+    padding: 0 9px;
+  }
+  #health-pill {
+    max-width: 165px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Compact 2-row Explore 3D Solar toolbar on phones */
+  #explore-toolbar {
+    width: calc(100vw - 24px);
+    max-width: 366px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px 12px;
+    gap: 8px 12px;
+  }
+  #explore-toolbar label {
+    font-size: 11.5px;
+  }
+  /* Settings modal: prevent horizontal overflow on narrow phones */
+  #settings-modal .modal-body {
+    overflow-x: hidden;
+  }
+  .setting-row > select,
+  .setting-row > input.form-input {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Clean 2-row mobile composer so #msg gets full width with zero cramped wrapping */
+  .composer-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+  }
+  #msg {
+    order: -1;
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 40px;
+    font-size: 13px;
+    line-height: 1.35;
+    padding: 9px 12px;
+  }
+  #msg::placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #attach-btn {
+    margin-right: auto;
   }
 }
 
