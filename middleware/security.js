@@ -27,6 +27,8 @@ export function strictCorsMiddleware(req, res, next) {
   const ownOrigins = new Set([
     ...configured,
     ...(host ? [`http://${host}`, `https://${host}`] : []),
+    'https://billu-ai-henna.vercel.app',
+    'https://billu-ai-soumyaprakashdkl2008-hash.vercel.app',
     'http://localhost:3000',
     'http://127.0.0.1:3000',
   ]);
